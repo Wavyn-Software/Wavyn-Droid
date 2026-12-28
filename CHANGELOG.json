@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.0",
+    "type": "minor",
+    "description": "# ✨ MINOR: versión 0.4.0\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat: la aplicación, el instalador y el changelog, en español e inglés; el idioma se elige al instalar y en los ajustes",
+    "date": "2026-12-28",
+    "translations": {
+      "en": "# ✨ MINOR: version 0.4.0\n1 change: new features\n\nChanges in this version:\n\n✨ New features:\n- feat: the app, the installer and the changelog in Spanish and English; the language is chosen when installing and in the settings"
+    }
+  },
+  {
     "version": "0.3.0",
     "type": "minor",
     "description": "# ✨ MINOR: Bump version to 0.3.0\n2 changes: new features\n\nChanges included in this version:\n\n✨ New Features:\n-  ejecutar las aplicaciones en un Android oculto y llevarlas a OBS\n-  biblioteca de aplicaciones, catálogo de F-Droid y perfiles de Android\n",
