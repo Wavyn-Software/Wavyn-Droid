@@ -37,7 +37,9 @@ tableta, girarla y copiar los enlaces para OBS:
 
 El idioma y la zona horaria son los de Windows. Ese Android es [LineageOS](https://lineageos.org/), sin servicios de Google:
 las aplicaciones que dependen de ellos pueden fallar. Necesita la virtualización activada en la BIOS y la característica de
-Windows «Plataforma del hipervisor de Windows».
+Windows «Plataforma del hipervisor de Windows»; si falta algo, la aplicación dice qué activar.
+
+Si algo falla, en los ajustes puedes crear un informe con los datos del PC y los últimos registros. No se envía solo.
 
 ## Tus datos
 

@@ -12,12 +12,13 @@ use axum::routing::get;
 use axum::routing::post;
 use serde_json::{Value, json};
 
-use super::{BACKEND, android, host, http, library, settings, update};
+use super::{BACKEND, android, diagnostics, host, http, library, settings, update};
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
     Router::new()
         .route("/api/changelog", get(changelog))
         .route("/api/changelog/{version}", get(changelog_version))
+        .route("/api/diagnostics", get(diagnostics_report))
         .route("/api/settings", get(settings_list).put(settings_put))
         .route("/api/update", post(update_start))
         .route("/api/update/current", get(update_current))
@@ -215,6 +216,15 @@ async fn update_install(body: Bytes) -> Response {
 /// the open pages reload.
 async fn update_current() -> Response {
     no_store(json_ok(json!({ "version": env!("WAVYN_VERSION") })))
+}
+
+// ── Diagnostics ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+async fn diagnostics_report() -> Response {
+    match tokio::task::spawn_blocking(diagnostics::report).await {
+        Ok(report) => no_store(json_ok(json!({ "report": report }))),
+        Err(e) => answer(Err(e.into())),
+    }
 }
 
 // ── Settings ─────────────────────────────────────────────────────────────────────────────────────────────────────────

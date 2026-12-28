@@ -44,7 +44,6 @@ Lo que falta:
 -   [ ] La autorización de adb del primer inicio (`accept()` en `android/adb.rs`): pulsa en puntos fijos de una pantalla de
     1280, y ahora es de 1600. No se ha probado en otro PC.
 -   [ ] Revisar las licencias y marcas de LineageOS, QEMU y lo que los acompaña, y publicar las fuentes que exijan.
--   [ ] Avisar con claridad si falta la virtualización, y cómo activarla.
 -   [ ] Probar en un PC con más memoria y con gráficas de AMD e Intel.
 
 ## Mejoras
@@ -54,6 +53,6 @@ Lo que falta:
     hipervisor de Windows.
 -   [ ] Ocultar en el overlay la barra de estado y el círculo del ratón.
 -   [ ] Probar aplicaciones con datos aparte (OBB).
--   [ ] Pantalla de diagnóstico para enviar los registros.
--   [ ] Rutas de Droid en el servidor de Wavyn: la búsqueda de actualizaciones da 404.
+-   [ ] Desplegar server-backend: las rutas de Droid (versión, instalador y changelog) ya están hechas; hasta entonces, la
+    búsqueda de actualizaciones da 404.
 -   [ ] Icono definitivo de la aplicación.

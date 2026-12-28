@@ -5,6 +5,7 @@
 //! - `adb`: the orders to Android.
 //! - `screen`: the size and the position of the device, for each app.
 //! - `region`: the language and the time zone, the ones of Windows.
+//! - `virtualization`: whether Windows allows it.
 //! - `routes`: its API (/api/android), with the screen for the pages.
 
 mod adb;
@@ -12,6 +13,7 @@ mod machine;
 mod region;
 pub mod routes;
 pub mod screen;
+mod virtualization;
 
 use crate::i18n::tr;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -126,6 +128,24 @@ pub fn status() -> anyhow::Result<Status> {
     })
 }
 
+/// For the report (diagnostics.rs).
+pub fn diagnostics() -> Vec<String> {
+    let state = state();
+    let mut lines = vec![
+        format!("Virtualización: {:?}", virtualization::check()),
+        format!("Android descargado: {}", machine::installed()),
+        format!("Android: {:?} {}", state.phase, state.step),
+    ];
+    lines.extend(
+        state
+            .package
+            .iter()
+            .map(|package| format!("Aplicación: {package}")),
+    );
+    lines.extend(state.error.iter().map(|error| format!("Error: {error}")));
+    lines
+}
+
 fn screen_port() -> Option<u16> {
     let state = state();
     state.running.as_ref().map(|r| r.machine.screen_port)
@@ -134,6 +154,7 @@ fn screen_port() -> Option<u16> {
 /// Opens an app of the library, starting Android if it is off. It returns at once: `status` says how it goes.
 pub fn launch(package: &str) -> anyhow::Result<()> {
     anyhow::ensure!(machine::installed(), tr!("droid.desktop.android.missing"));
+    virtualization::ensure()?;
     let app = store::get(package)?;
     anyhow::ensure!(
         is_plain(&app.package),

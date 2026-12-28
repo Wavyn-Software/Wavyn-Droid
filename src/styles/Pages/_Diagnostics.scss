@@ -1,0 +1,27 @@
+// src/styles/Pages/_Diagnostics.scss
+//
+// El informe para enviar cuando algo falla (página de ajustes).
+
+.diagnostics {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 18px 18px;
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__report {
+    width: 100%;
+    min-height: 260px;
+    padding: 10px 12px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre;
+    resize: vertical;
+  }
+}

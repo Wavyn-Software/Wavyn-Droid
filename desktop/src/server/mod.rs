@@ -8,6 +8,7 @@ pub mod android;
 pub mod api;
 pub mod apk;
 pub mod db;
+pub mod diagnostics;
 pub mod files;
 pub mod library;
 pub mod settings;
