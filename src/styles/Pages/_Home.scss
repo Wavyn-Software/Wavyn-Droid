@@ -14,6 +14,11 @@
   > * {
     flex-shrink: 0;
   }
+
+  // La separación ya la pone la página.
+  > .page-header {
+    margin-bottom: 0;
+  }
 }
 
 .home-header {
@@ -50,6 +55,13 @@
     }
   }
 
+  &__actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
   &__version {
     @include pill;
 
@@ -79,6 +91,38 @@
       color: $text-muted;
       font-size: 12px;
     }
+  }
+}
+
+.home-link {
+  @include card;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  color: $text;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: $primary;
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  strong {
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  small {
+    color: $text-muted;
+    font-size: 12px;
   }
 }
 

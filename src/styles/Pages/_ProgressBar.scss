@@ -1,0 +1,27 @@
+// src/styles/Pages/_ProgressBar.scss
+
+@use "@wavyn/core/styles/variables" as *;
+
+.progress-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba($text, 0.08);
+
+  > div {
+    height: 100%;
+    border-radius: inherit;
+    background: $primary;
+    transition: width 0.3s ease;
+  }
+
+  &--unknown > div {
+    animation: progress-bar-pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes progress-bar-pulse {
+  from {
+    opacity: 0.25;
+  }
+}

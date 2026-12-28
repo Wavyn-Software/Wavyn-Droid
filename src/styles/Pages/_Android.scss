@@ -1,0 +1,136 @@
+// src/styles/Pages/_Android.scss
+//
+// Solo lo propio de Android: las secciones, los campos y los botones son de Wavyn-Core.
+
+@use "@wavyn/core/styles/variables" as *;
+@use "@wavyn/core/styles/mixins" as *;
+
+.android-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.android-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+
+  &--end {
+    justify-content: flex-end;
+  }
+}
+
+.android-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid $border-soft;
+  border-radius: $radius-sm;
+  font-size: 12px;
+
+  &--error {
+    border-color: rgba($danger, 0.3);
+    background: rgba($danger, 0.06);
+    color: $danger;
+  }
+}
+
+.android-progress {
+  margin-top: 14px;
+  font-size: 12px;
+
+  &__label {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    color: $text-secondary;
+  }
+}
+
+.android-empty {
+  margin: 0;
+  color: $text-muted;
+  font-size: 12px;
+}
+
+.android-profiles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.android-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+
+  & + & {
+    border-top: 1px solid $border-soft;
+  }
+
+  &__text {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+
+    strong {
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    small {
+      color: $text-muted;
+      font-size: 11px;
+    }
+
+    .android-profile__error {
+      color: $danger;
+    }
+
+    .android-profile__warning {
+      color: $warning;
+    }
+  }
+}
+
+.android-phase {
+  @include pill($warning);
+
+  &--running {
+    @include pill($success);
+  }
+}
+
+.android-license {
+  &__intro {
+    margin: 0 0 12px;
+    color: $text-secondary;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  &__text {
+    @include thin-scrollbar;
+
+    max-height: 45vh;
+    margin: 0 0 12px;
+    padding: 12px;
+    overflow: auto;
+    border: 1px solid $border-soft;
+    border-radius: $radius-sm;
+    background: rgba($text, 0.03);
+    color: $text-secondary;
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+}

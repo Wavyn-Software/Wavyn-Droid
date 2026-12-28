@@ -8,8 +8,9 @@ import { apiRequest } from "@wavyn/core/lib/api";
 /** Los ajustes de la aplicación, guardados en el equipo (/api/settings, desktop/src/server/api.rs). */
 const AUTO_START = "application.auto_start";
 const AUTO_OPEN_WINDOW = "application.auto_open_browser";
+const UPDATE_APPS = "library.auto_update";
 
-type SettingKey = typeof AUTO_START | typeof AUTO_OPEN_WINDOW;
+type SettingKey = typeof AUTO_START | typeof AUTO_OPEN_WINDOW | typeof UPDATE_APPS;
 type AppSettings = Record<SettingKey, boolean>;
 
 const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
@@ -22,10 +23,15 @@ const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
         key: AUTO_OPEN_WINDOW,
         title: "Abrir la ventana al iniciar",
         description: "Abre automáticamente la ventana de la aplicación al iniciar; si no, se queda en la bandeja."
+    },
+    {
+        key: UPDATE_APPS,
+        title: "Actualizar las aplicaciones de Android",
+        description: "Busca versiones nuevas en el catálogo cada 12 horas. Se puede quitar en cada aplicación."
     }
 ];
 
-/** Iniciar con Windows y abrir la ventana al iniciar. */
+/** Iniciar con Windows, abrir la ventana al iniciar y actualizar las aplicaciones de la biblioteca. */
 export default function AppSettingsSection() {
     const toast = useToast();
 
@@ -37,7 +43,11 @@ export default function AppSettingsSection() {
             .then(list => {
                 const isOn = (key: SettingKey) => list.some(setting => setting.key === key && setting.value === "true");
 
-                setSettings({ [AUTO_START]: isOn(AUTO_START), [AUTO_OPEN_WINDOW]: isOn(AUTO_OPEN_WINDOW) });
+                setSettings({
+                    [AUTO_START]: isOn(AUTO_START),
+                    [AUTO_OPEN_WINDOW]: isOn(AUTO_OPEN_WINDOW),
+                    [UPDATE_APPS]: isOn(UPDATE_APPS)
+                });
             })
             .catch((error: unknown) => {
                 toast.error({

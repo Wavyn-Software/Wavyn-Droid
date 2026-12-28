@@ -6,10 +6,16 @@ use serde::Serialize;
 use super::db;
 
 /// The default values, inserted when missing.
-const DEFAULTS: &[(&str, &str)] = &[(AUTO_START, "false"), (AUTO_OPEN_BROWSER, "false")];
+const DEFAULTS: &[(&str, &str)] = &[
+    (AUTO_START, "false"),
+    (AUTO_OPEN_BROWSER, "false"),
+    (UPDATE_APPS, "true"),
+];
 
 pub const AUTO_START: &str = "application.auto_start";
 pub const AUTO_OPEN_BROWSER: &str = "application.auto_open_browser";
+/// Looking for new versions of the apps of the library on its own.
+pub const UPDATE_APPS: &str = "library.auto_update";
 
 #[derive(Serialize)]
 pub struct Setting {

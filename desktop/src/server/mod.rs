@@ -1,8 +1,12 @@
 //! The server of the app, in this process: the database (the settings), the API (/api, in the router of web.rs) and the
 //! updates.
 
+pub mod android;
 pub mod api;
+pub mod apk;
 pub mod db;
+pub mod fdroid;
+pub mod library;
 pub mod settings;
 pub mod update;
 
@@ -45,6 +49,7 @@ pub fn http() -> &'static reqwest::Client {
         reqwest::Client::builder()
             .user_agent(concat!("Wavyn-Droid/", env!("WAVYN_VERSION")))
             .connect_timeout(Duration::from_secs(15))
+            .gzip(false)
             .build()
             .expect("http client")
     });
@@ -81,14 +86,25 @@ pub async fn initialize() -> anyhow::Result<()> {
     if STARTED.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
+    library::initialize();
+    start_updates();
     tracing::info!("Aplicación iniciada.");
     Ok(())
+}
+
+/// Only once: restarting from the tray doesn't start another.
+fn start_updates() {
+    static WATCH: std::sync::Once = std::sync::Once::new();
+    WATCH.call_once(|| {
+        tokio::spawn(library::updates::watch());
+    });
 }
 
 pub async fn shutdown() {
     if !STARTED.swap(false, Ordering::SeqCst) {
         return;
     }
+    android::emulator::shutdown().await;
     db::close();
     tracing::info!("Aplicación detenida.");
 }

@@ -11,7 +11,7 @@ use axum::routing::get;
 use axum::routing::post;
 use serde_json::{Value, json};
 
-use super::{BACKEND, host, http, settings, update};
+use super::{BACKEND, android, fdroid, host, http, library, settings, update};
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
     Router::new()
@@ -23,6 +23,9 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/update/install", post(update_install))
         .route("/api/update/status", get(update_status))
         .route("/api/update/version", get(update_version))
+        .merge(android::routes::router())
+        .merge(library::routes::router())
+        .merge(fdroid::routes::router())
         .layer(axum::middleware::from_fn(same_origin))
 }
 
@@ -63,6 +66,22 @@ async fn same_origin(request: axum::extract::Request, next: axum::middleware::Ne
 fn reply(status: StatusCode, body: Value) -> Response {
     (status, axum::Json(body)).into_response()
 }
+
+/// The JSON of a route, or its error for the user.
+pub fn answer(result: anyhow::Result<Value>) -> Response {
+    no_store(match result {
+        Ok(value) => json_ok(value),
+        Err(e) => {
+            tracing::warn!("{e:#}");
+            reply(
+                StatusCode::BAD_REQUEST,
+                json!({ "error": format!("{e:#}") }),
+            )
+        }
+    })
+}
+
+pub const DONE: fn(()) -> Value = |()| json!({ "ok": true });
 
 fn json_ok(body: Value) -> Response {
     reply(StatusCode::OK, body)

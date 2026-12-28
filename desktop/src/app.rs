@@ -640,11 +640,11 @@ impl App {
         let runtime = self.runtime.clone();
         std::thread::spawn(move || {
             runtime.block_on(async {
-                let _ = tokio::time::timeout(Duration::from_secs(5), server::shutdown()).await;
+                let _ = tokio::time::timeout(Duration::from_secs(25), server::shutdown()).await;
             });
             let _ = done.send(());
         });
-        let _ = closed.recv_timeout(Duration::from_secs(6));
+        let _ = closed.recv_timeout(Duration::from_secs(26));
         let _ = std::fs::remove_file(&self.paths.launcher);
         if let Some(guard) = self.sentry.lock().unwrap().take() {
             guard.flush(Some(Duration::from_secs(2)));

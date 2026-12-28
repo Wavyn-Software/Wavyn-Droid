@@ -1,5 +1,5 @@
 //! The database of the app (%APPDATA%\Wavyn-Droid\Database\application.db, SQLite in WAL mode): the settings,
-//! for now. One connection, used one query at a time.
+//! the Android profiles and the library. One connection, used one query at a time.
 
 use std::sync::Mutex;
 
@@ -19,6 +19,8 @@ const SCHEMA: &[&str] = &[
         category TEXT NOT NULL,
         updated_at INTEGER NOT NULL
     );",
+    super::android::profiles::SCHEMA,
+    super::library::store::SCHEMA,
 ];
 
 fn open() -> rusqlite::Result<Connection> {
