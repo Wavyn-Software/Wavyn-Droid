@@ -1,129 +1,115 @@
-//! The API of Android (/api/android): what is installed, installing it, the profiles, and starting and stopping them.
-
-use std::collections::HashMap;
+//! The API of Android (/api/android). Its screen is the one of QEMU (VNC), passed on through a WebSocket: any number of
+//! pages can show it at once.
 
 use axum::Router;
-use axum::extract::Path;
-use axum::response::Response;
-use axum::routing::{delete, get, post};
+use axum::body::Bytes;
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::{Path, Request};
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::middleware::{Next, from_fn};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post, put};
+use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 
-use super::catalog::{EMULATOR, PLATFORM_TOOLS};
-use super::{catalog, emulator, profiles, sdk, system};
-use crate::server::api::{DONE, answer};
+use super::screen::Screen;
+use crate::server::api::{DONE, answer, is_own_page};
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
     Router::new()
         .route("/api/android", get(status))
-        .route("/api/android/catalog", get(images))
-        .route("/api/android/install", post(install).delete(cancel))
-        .route("/api/android/profiles", post(create))
-        .route("/api/android/profiles/{id}", delete(remove))
-        .route("/api/android/profiles/{id}/start", post(start))
-        .route("/api/android/profiles/{id}/stop", post(stop))
+        .route("/api/android/launch", post(launch))
+        .route("/api/android/stop", post(stop))
+        .route("/api/android/back", post(back))
+        .route("/api/android/apps/{package}/screen", put(set_screen))
+        .route("/api/android/screen", get(screen))
+        .layer(from_fn(local_name))
+}
+
+/// Only with the name of this computer: another web could give its own name the address of this server and read it.
+async fn local_name(request: Request, next: Next) -> Response {
+    let host = request.headers().get(header::HOST);
+    let host = host.and_then(|h| h.to_str().ok()).unwrap_or_default();
+    let name = host.rsplit_once(':').map_or(host, |(name, _)| name);
+    if !["localhost", "127.0.0.1", "[::1]"].contains(&name) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    next.run(request).await
 }
 
 async fn status() -> Response {
-    let (total, free) = system::memory();
-    answer(profiles::all().map(|list| {
-        let list: Vec<Value> = list
-            .into_iter()
-            .map(|profile| {
-                let (phase, error) = emulator::status(&profile.id);
-                let mut value = json!(profile);
-                value["phase"] = json!(phase);
-                value["error"] = json!(error);
-                value
-            })
-            .collect();
-        json!({
-            "sdk": {
-                "path": sdk::root(),
-                "emulator": sdk::revision(EMULATOR),
-                "adb": sdk::revision(PLATFORM_TOOLS),
-            },
-            "memory": { "total": total, "free": free },
-            "install": sdk::install_state(),
-            "profiles": list,
-        })
-    }))
-}
-
-/// The versions of Android that can be installed, the newest first, with what each one would download, and the licenses.
-async fn images() -> Response {
-    let list = async {
-        let catalog = catalog::get().await?;
-        let mut images = Vec::new();
-        for package in catalog.packages.values() {
-            let Some(image) = catalog::parse_image(&package.path) else {
-                continue;
-            };
-            let missing = sdk::missing(&catalog, &package.path)?;
-            let mut licenses: Vec<&str> = missing.iter().map(|p| p.license.as_str()).collect();
-            licenses.sort_unstable();
-            licenses.dedup();
-            images.push((
-                image.api,
-                json!({
-                    "path": package.path,
-                    "api": image.api,
-                    "kind": image.kind,
-                    "installed": sdk::has_image(&package.path),
-                    "download": missing.iter().map(|p| p.size).sum::<u64>(),
-                    "licenses": licenses,
-                }),
-            ));
-        }
-        images.sort_by_key(|(api, image)| (std::cmp::Reverse(*api), image["path"].to_string()));
-        let images: Vec<Value> = images.into_iter().map(|(_, image)| image).collect();
-        Ok(json!({ "images": images, "licenses": catalog.licenses }))
-    };
-    answer(list.await)
+    answer(super::status().map(|status| json!(status)))
 }
 
 #[derive(Deserialize)]
-struct InstallRequest {
-    image: String,
-    /// The licenses accepted: their id and the hash of the text shown.
-    #[serde(default)]
-    licenses: HashMap<String, String>,
+struct Launch {
+    package: String,
 }
 
-async fn install(axum::Json(request): axum::Json<InstallRequest>) -> Response {
-    answer(
-        sdk::install(&request.image, &request.licenses)
-            .await
-            .map(DONE),
-    )
+fn body<T: serde::de::DeserializeOwned>(body: &Bytes) -> anyhow::Result<T> {
+    serde_json::from_slice(body).map_err(|_| anyhow::anyhow!("Petición no válida."))
 }
 
-async fn cancel() -> Response {
-    sdk::cancel();
+async fn launch(data: Bytes) -> Response {
+    let result = body::<Launch>(&data).and_then(|wanted| super::launch(&wanted.package));
+    answer(result.map(DONE))
+}
+
+async fn stop() -> Response {
+    super::stop().await;
     answer(Ok(DONE(())))
 }
 
-async fn create(axum::Json(options): axum::Json<profiles::Options>) -> Response {
-    answer(profiles::create(options).map(|profile| json!(profile)))
+async fn back() -> Response {
+    answer(super::back().await.map(DONE))
 }
 
-async fn remove(Path(id): Path<String>) -> Response {
-    let result = match emulator::status(&id) {
-        (Some(_), _) => Err(anyhow::anyhow!("Cierra ese Android antes de borrarlo.")),
-        _ => profiles::delete(&id),
+async fn set_screen(Path(package): Path<String>, data: Bytes) -> Response {
+    let result = async { super::set_screen(&package, body::<Screen>(&data)?).await };
+    answer(result.await.map(DONE))
+}
+
+async fn screen(headers: HeaderMap, socket: WebSocketUpgrade) -> Response {
+    if !is_own_page(&headers) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let Some(port) = super::screen_port() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    answer(result.map(DONE))
-}
-
-async fn start(Path(id): Path<String>) -> Response {
-    let result = if sdk::installing() {
-        Err(anyhow::anyhow!("Espera a que termine la instalación."))
-    } else {
-        emulator::start(&id).await
+    let Ok(stream) = TcpStream::connect(("127.0.0.1", port)).await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    answer(result.map(DONE))
+    let _ = stream.set_nodelay(true);
+    socket.on_upgrade(|socket| pass_on(socket, stream))
 }
 
-async fn stop(Path(id): Path<String>) -> Response {
-    answer(emulator::stop(&id).map(DONE))
+/// Until either side closes.
+async fn pass_on(socket: WebSocket, stream: TcpStream) {
+    let (mut to_page, mut from_page) = socket.split();
+    let (mut from_screen, mut to_screen) = stream.into_split();
+    let down = async {
+        let mut buffer = vec![0; 64 * 1024];
+        while let Ok(size @ 1..) = from_screen.read(&mut buffer).await {
+            let data = Bytes::copy_from_slice(&buffer[..size]);
+            if to_page.send(Message::Binary(data)).await.is_err() {
+                break;
+            }
+        }
+    };
+    let up = async {
+        while let Some(Ok(message)) = from_page.next().await {
+            if let Message::Binary(data) = message
+                && to_screen.write_all(&data).await.is_err()
+            {
+                break;
+            }
+        }
+    };
+    tokio::select! {
+        () = down => {}
+        () = up => {}
+    }
 }

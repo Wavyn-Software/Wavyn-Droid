@@ -1,25 +1,25 @@
 // src/routes/home.tsx
 
-import { FolderPlus, LayoutGrid, PackageOpen, RefreshCw, Search, Settings } from "lucide-react";
-import { useRef, useState } from "react";
-import { Link } from "react-router";
+import { FolderPlus, Info, LayoutGrid, PackageOpen, Play, Power, RefreshCw, Search, Settings, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 
+import ConfirmModal from "@wavyn/core/components/ui/ConfirmModal";
 import Select from "@wavyn/core/components/ui/Select";
 import Skeleton from "@wavyn/core/components/ui/Skeleton";
 import { useToast } from "@wavyn/core/toast/ToastContext";
 
-import DownloadList from "@/components/Catalog/DownloadList";
 import AppIcon from "@/components/Library/AppIcon";
 import AppModal from "@/components/Library/AppModal";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { APP_VERSION } from "@/config/app";
-import useDownloads from "@/hooks/useDownloads";
+import useAndroid from "@/hooks/useAndroid";
 import useFileDrop from "@/hooks/useFileDrop";
 import useLibrary from "@/hooks/useLibrary";
 import { errorMessage, searchText } from "@/lib/format";
-import CatalogService from "@/services/CatalogService";
+import AndroidService from "@/services/AndroidService";
 import LibraryService from "@/services/LibraryService";
-import { ANDROID_KINDS, type AndroidKind } from "@/shared/Android";
+import { runPath } from "@/shared/Android";
 import type { LibraryApp } from "@/shared/Library";
 
 const FILES = ".apk,.apks,.xapk,.apkm";
@@ -32,11 +32,6 @@ const SORTS: { value: Sort; label: string }[] = [
     { value: "imported", label: "Últimas añadidas" }
 ];
 
-const FILTERS: { value: AndroidKind | "all"; label: string }[] = [
-    { value: "all", label: "Todas" },
-    ...(Object.keys(ANDROID_KINDS) as AndroidKind[]).map(value => ({ value, label: ANDROID_KINDS[value].label }))
-];
-
 const COMPARE: Record<Sort, (a: LibraryApp, b: LibraryApp) => number> = {
     name: (a, b) => a.name.localeCompare(b.name, "es"),
     updated: (a, b) => b.updated_at - a.updated_at,
@@ -47,15 +42,26 @@ const COMPARE: Record<Sort, (a: LibraryApp, b: LibraryApp) => number> = {
 export default function HomePage() {
     const toast = useToast();
     const { apps, error, importing, reload, importFiles } = useLibrary();
-    const downloads = useDownloads(reload);
+    const { status: android, run } = useAndroid();
 
     const [search, setSearch] = useState("");
     const [sort, setSort] = useState<Sort>("name");
-    const [filter, setFilter] = useState<AndroidKind | "all">("all");
     const [selected, setSelected] = useState<string | null>(null);
+    const [removing, setRemoving] = useState<LibraryApp | null>(null);
+    const [busy, setBusy] = useState(false);
     const [checking, setChecking] = useState(false);
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const [params, setParams] = useSearchParams();
+    /** La que se acaba de descargar de la tienda (desktop/src/window.rs). */
+    const added = apps?.find(app => app.package === params.get("added"));
+
+    useEffect(() => {
+        if (!added) return;
+
+        toast.success({ title: "En tu biblioteca", message: `${added.name} ${added.version_name}` });
+        setParams({}, { replace: true });
+    }, [added, setParams, toast]);
 
     function add(files: File[]) {
         if (!importing) void importFiles(files);
@@ -63,25 +69,37 @@ export default function HomePage() {
 
     const over = useFileDrop(add);
 
-    /** Las que se actualizan solas empiezan a descargarse; las demás solo se marcan. */
     async function checkUpdates() {
         setChecking(true);
 
         try {
-            await CatalogService.checkUpdates();
-            toast.success({ title: "Actualizaciones", message: "Se han buscado versiones nuevas de tus aplicaciones." });
+            await LibraryService.checkUpdates();
         } catch (checkError) {
             toast.error({ title: "No se pudieron buscar actualizaciones", message: errorMessage(checkError) });
         } finally {
             setChecking(false);
-            await Promise.all([reload(), downloads.refresh()]);
+            await reload();
+        }
+    }
+
+    async function uninstall(app: LibraryApp) {
+        setBusy(true);
+
+        try {
+            await LibraryService.remove(app.package);
+            toast.success({ title: "Desinstalada", message: app.name });
+        } catch (removeError) {
+            toast.error({ title: "No se pudo desinstalar", message: errorMessage(removeError) });
+        } finally {
+            setBusy(false);
+            setRemoving(null);
+            await reload();
         }
     }
 
     const query = searchText(search.trim());
     const shown = (apps ?? [])
         .filter(app => searchText(`${app.name} ${app.package}`).includes(query))
-        .filter(app => filter === "all" || (app.kind ?? app.recommended) === filter)
         .sort(COMPARE[sort]);
     const current = apps?.find(app => app.package === selected);
 
@@ -150,6 +168,29 @@ export default function HomePage() {
                 </div>
             </header>
 
+            {android?.package && (android.phase === "ready" || android.phase === "starting") && (
+                <div className="android-running">
+                    <span>{android.phase === "ready" ? `${android.name ?? android.package} está abierta.` : `${android.step}...`}</span>
+
+                    <Link
+                        to={runPath(android.package)}
+                        className="panel-button"
+                    >
+                        <Play size={14} />
+                        Ver
+                    </Link>
+
+                    <button
+                        type="button"
+                        className="panel-button panel-button--danger"
+                        onClick={() => void run("No se pudo apagar", AndroidService.stop)}
+                    >
+                        <Power size={14} />
+                        Apagar
+                    </button>
+                </div>
+            )}
+
             {importing && (
                 <div className="library-import">
                     <span>
@@ -163,9 +204,7 @@ export default function HomePage() {
                 </div>
             )}
 
-            <DownloadList list={downloads} />
-
-            {error && <div className="android-notice android-notice--error">{error}</div>}
+            {error && <div className="notice">{error}</div>}
 
             {!apps && !error && <Skeleton height={76} />}
 
@@ -178,7 +217,7 @@ export default function HomePage() {
                 >
                     <PackageOpen size={32} />
                     <strong>Arrastra aquí un APK</strong>
-                    <span>o pulsa para elegirlo. También valen los APKS, XAPK y APKM. En el catálogo tienes aplicaciones libres.</span>
+                    <span>o pulsa para elegirlo. También valen los APKS, XAPK y APKM. En el catálogo tienes las de APKMirror.</span>
                 </button>
             )}
 
@@ -195,14 +234,6 @@ export default function HomePage() {
                                 onChange={({ target }) => setSearch(target.value)}
                             />
                         </label>
-
-                        <Select
-                            label="Tipo de Android"
-                            size="sm"
-                            value={filter}
-                            options={FILTERS}
-                            onChange={setFilter}
-                        />
 
                         <Select
                             label="Orden"
@@ -223,15 +254,18 @@ export default function HomePage() {
                         </button>
                     </div>
 
-                    {shown.length === 0 && <p className="android-empty">Ninguna aplicación coincide.</p>}
+                    {shown.length === 0 && <p className="empty-text">Ninguna aplicación coincide.</p>}
 
                     <ul className="app-grid">
                         {shown.map(app => (
-                            <li key={app.package}>
-                                <button
-                                    type="button"
+                            <li
+                                key={app.package}
+                                className="app-item"
+                            >
+                                <Link
+                                    to={runPath(app.package)}
                                     className="app-card"
-                                    onClick={() => setSelected(app.package)}
+                                    title={`Abrir ${app.name}`}
                                 >
                                     <AppIcon sources={app.icon ? [LibraryService.icon(app)] : []} />
 
@@ -241,7 +275,27 @@ export default function HomePage() {
                                     </span>
 
                                     {app.update && <span className="app-card__update">{app.update.version_name}</span>}
-                                </button>
+                                </Link>
+
+                                <div className="app-item__actions">
+                                    <button
+                                        type="button"
+                                        className="panel-button"
+                                        onClick={() => setSelected(app.package)}
+                                    >
+                                        <Info size={12} />
+                                        Detalles
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="panel-button panel-button--danger"
+                                        onClick={() => setRemoving(app)}
+                                    >
+                                        <Trash2 size={12} />
+                                        Desinstalar
+                                    </button>
+                                </div>
                             </li>
                         ))}
                     </ul>
@@ -251,11 +305,24 @@ export default function HomePage() {
             {current && (
                 <AppModal
                     app={current}
-                    onUpdate={() => void downloads.start(current.package)}
-                    onChanged={reload}
+                    onUninstall={() => {
+                        setSelected(null);
+                        setRemoving(current);
+                    }}
                     onClose={() => setSelected(null)}
                 />
             )}
+
+            <ConfirmModal
+                open={removing !== null}
+                title={`¿Desinstalar ${removing?.name ?? ""}?`}
+                message="Se borran la aplicación y todos sus datos, también la sesión iniciada en ella."
+                confirmText="Desinstalar"
+                loadingText="Desinstalando..."
+                loading={busy}
+                onConfirm={() => removing && void uninstall(removing)}
+                onCancel={() => setRemoving(null)}
+            />
 
             {over && !importing && (
                 <div className="library-drop">

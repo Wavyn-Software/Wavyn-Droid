@@ -13,6 +13,41 @@ pub mod attr {
     pub const VERSION_NAME: u32 = 0x0101_021c;
     pub const TARGET_SDK: u32 = 0x0101_0270;
     pub const VERSION_CODE_MAJOR: u32 = 0x0101_0576;
+
+    // Of the drawings
+    pub const TINT: u32 = 0x0101_0121;
+    pub const COLOR: u32 = 0x0101_01a5;
+    pub const TYPE: u32 = 0x0101_01a1;
+    pub const ANGLE: u32 = 0x0101_01a0;
+    pub const START_COLOR: u32 = 0x0101_019d;
+    pub const CENTER_COLOR: u32 = 0x0101_020b;
+    pub const END_COLOR: u32 = 0x0101_019e;
+    pub const CENTER_X: u32 = 0x0101_01a2;
+    pub const CENTER_Y: u32 = 0x0101_01a3;
+    pub const GRADIENT_RADIUS: u32 = 0x0101_01a4;
+    pub const PIVOT_X: u32 = 0x0101_01b5;
+    pub const PIVOT_Y: u32 = 0x0101_01b6;
+    pub const SCALE_X: u32 = 0x0101_0324;
+    pub const SCALE_Y: u32 = 0x0101_0325;
+    pub const ROTATION: u32 = 0x0101_0326;
+    pub const VIEWPORT_WIDTH: u32 = 0x0101_0402;
+    pub const VIEWPORT_HEIGHT: u32 = 0x0101_0403;
+    pub const FILL_COLOR: u32 = 0x0101_0404;
+    pub const PATH_DATA: u32 = 0x0101_0405;
+    pub const STROKE_COLOR: u32 = 0x0101_0406;
+    pub const STROKE_WIDTH: u32 = 0x0101_0407;
+    pub const STROKE_LINE_CAP: u32 = 0x0101_040b;
+    pub const STROKE_LINE_JOIN: u32 = 0x0101_040c;
+    pub const TRANSLATE_X: u32 = 0x0101_045a;
+    pub const TRANSLATE_Y: u32 = 0x0101_045b;
+    pub const STROKE_ALPHA: u32 = 0x0101_04cb;
+    pub const FILL_ALPHA: u32 = 0x0101_04cc;
+    pub const START_X: u32 = 0x0101_0510;
+    pub const START_Y: u32 = 0x0101_0511;
+    pub const END_X: u32 = 0x0101_0512;
+    pub const END_Y: u32 = 0x0101_0513;
+    pub const OFFSET: u32 = 0x0101_0514;
+    pub const FILL_TYPE: u32 = 0x0101_051e;
 }
 
 pub struct Attribute {
@@ -24,6 +59,8 @@ pub struct Attribute {
 
 pub struct Element {
     pub name: String,
+    /// How many elements it is inside of.
+    pub depth: u32,
     pub attributes: Vec<Attribute>,
 }
 
@@ -52,6 +89,7 @@ pub fn elements(data: &[u8]) -> Option<Vec<Element>> {
     let mut strings = None;
     let mut ids: Vec<u32> = Vec::new();
     let mut elements = Vec::new();
+    let mut depth = 0;
     for part in document.children(document.header) {
         match part.kind {
             chunks::STRING_POOL if strings.is_none() => strings = Strings::new(&part),
@@ -64,15 +102,23 @@ pub fn elements(data: &[u8]) -> Option<Vec<Element>> {
                     .collect();
             }
             chunks::XML_START_ELEMENT => {
-                elements.push(element(part.data, part.header, strings.as_ref()?, &ids)?)
+                elements.push(element(
+                    part.data,
+                    part.header,
+                    strings.as_ref()?,
+                    &ids,
+                    depth,
+                )?);
+                depth += 1;
             }
+            chunks::XML_END_ELEMENT => depth = depth.saturating_sub(1),
             _ => {}
         }
     }
     Some(elements)
 }
 
-fn element(data: &[u8], at: usize, strings: &Strings, ids: &[u32]) -> Option<Element> {
+fn element(data: &[u8], at: usize, strings: &Strings, ids: &[u32], depth: u32) -> Option<Element> {
     let name = strings.get(u32_at(data, at + 4)?)?;
     let first = at + u16_at(data, at + 8)? as usize;
     let size = (u16_at(data, at + 10)? as usize).max(20);
@@ -90,5 +136,9 @@ fn element(data: &[u8], at: usize, strings: &Strings, ids: &[u32]) -> Option<Ele
             });
         }
     }
-    Some(Element { name, attributes })
+    Some(Element {
+        name,
+        depth,
+        attributes,
+    })
 }

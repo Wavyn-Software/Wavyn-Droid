@@ -6,70 +6,53 @@ import { useToast } from "@wavyn/core/toast/ToastContext";
 
 import { errorMessage } from "@/lib/format";
 import AndroidService from "@/services/AndroidService";
-import type { AndroidCatalog, AndroidStatus } from "@/shared/Android";
+import type { AndroidStatus } from "@/shared/Android";
 
-const POLL_MS = 1000;
+const EVERY = 1000;
 
-/** El estado de Android, al día mientras se ve la página, y las versiones que se pueden instalar. */
+/** Cómo está Android, al día en todas las páginas que lo muestran a la vez. */
 export default function useAndroid() {
     const toast = useToast();
-
     const [status, setStatus] = useState<AndroidStatus | null>(null);
-    const [catalog, setCatalog] = useState<AndroidCatalog | null>(null);
-    const [catalogError, setCatalogError] = useState<string | null>(null);
 
     const refresh = useCallback(async () => {
         try {
             setStatus(await AndroidService.status());
-        } catch (error) {
-            console.warn("[Android] No se pudo leer el estado:", error);
-        }
-    }, []);
-
-    const loadCatalog = useCallback(async () => {
-        setCatalogError(null);
-
-        try {
-            setCatalog(await AndroidService.catalog());
-        } catch (error) {
-            setCatalogError(errorMessage(error));
+        } catch {
+            // Wavyn se ha cerrado: cuando vuelva, sigue.
+            setStatus(null);
         }
     }, []);
 
     useEffect(() => {
-        void refresh();
+        let timer: number | undefined;
+        let active = true;
 
-        // Con la ventana oculta no se consulta: no gasta nada mientras se emite.
-        const interval = window.setInterval(() => {
-            if (!document.hidden) void refresh();
-        }, POLL_MS);
+        async function next() {
+            await refresh();
+            if (active) timer = window.setTimeout(() => void next(), EVERY);
+        }
 
-        return () => window.clearInterval(interval);
+        void next();
+
+        return () => {
+            active = false;
+            window.clearTimeout(timer);
+        };
     }, [refresh]);
 
-    // Al empezar y al terminar una instalación cambia lo que falta por descargar.
-    const installStatus = status?.install.status;
-    const installing = installStatus === "downloading" || installStatus === "unpacking";
-
-    useEffect(() => {
-        if (!installing) void loadCatalog();
-    }, [installing, loadCatalog]);
-
-    /** Hace una acción, avisa si falla y actualiza el estado. Devuelve si ha ido bien. */
     const run = useCallback(
         async (title: string, action: () => Promise<unknown>) => {
             try {
                 await action();
-                return true;
             } catch (error) {
                 toast.error({ title, message: errorMessage(error) });
-                return false;
-            } finally {
-                await refresh();
             }
+
+            await refresh();
         },
         [refresh, toast]
     );
 
-    return { status, catalog, catalogError, installing, loadCatalog, run };
+    return { status, run };
 }

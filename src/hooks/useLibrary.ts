@@ -33,7 +33,13 @@ export default function useLibrary() {
     }, []);
 
     useEffect(() => {
-        void reload();
+        const onChange = () => void reload();
+
+        onChange();
+        // La ventana avisa al añadir algo descargado de una tienda (desktop/src/window.rs).
+        window.addEventListener("wavyn:library", onChange);
+
+        return () => window.removeEventListener("wavyn:library", onChange);
     }, [reload]);
 
     /** De uno en uno: leerlos usa el disco y la aplicación solo procesa uno a la vez. */

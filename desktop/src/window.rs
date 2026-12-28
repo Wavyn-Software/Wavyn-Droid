@@ -17,9 +17,13 @@ use tao::event_loop::EventLoopWindowTarget;
 use tao::platform::windows::IconExtWindows;
 use tao::window::{Icon, Window, WindowBuilder, WindowId};
 use wry::{
-    NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewExtWindows,
+    NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder,
+    WebViewBuilderExtWindows, WebViewExtWindows,
 };
 
+use crate::adblock;
+use crate::downloads::{self, OnDownloaded};
+use crate::server::library::apkmirror;
 use crate::winsys;
 
 /// The icon of the exe (build.rs, winresource): resource 1.
@@ -66,6 +70,28 @@ const TOOLTIP_SCRIPT: &str = r#"((x, text, className, style) => {
     tip.style.setProperty("--app-tooltip-arrow", x - left - width / 2 + "px");
 })"#;
 const HIDE_TOOLTIP_SCRIPT: &str = r#"document.getElementById("__window-bar-tooltip")?.remove()"#;
+
+/// The button to download from APKMirror.
+const APKMIRROR_SCRIPT: &str = include_str!("apkmirror.js");
+
+/// A message over the page, for some seconds. The app also reads its library again (src/hooks/useLibrary.ts).
+const NOTICE_SCRIPT: &str = r##"((text, error) => {
+    const id = "__window-notice";
+    document.getElementById(id)?.remove();
+    const notice = document.createElement("div");
+    notice.id = id;
+    notice.setAttribute("role", error ? "alert" : "status");
+    notice.textContent = text;
+    Object.assign(notice.style, {
+        position: "fixed", left: "50%", bottom: "24px", transform: "translateX(-50%)", zIndex: "2147483647",
+        maxWidth: "min(560px, calc(100vw - 32px))", padding: "12px 18px", borderRadius: "10px",
+        background: "#17171c", color: "#fff", border: `1px solid ${error ? "#ef4444" : "#22c55e"}`,
+        font: "600 13px/1.4 'Segoe UI', sans-serif", boxShadow: "0 8px 30px rgba(0, 0, 0, 0.45)"
+    });
+    document.documentElement.appendChild(notice);
+    setTimeout(() => notice.remove(), error ? 12000 : 6000);
+    dispatchEvent(new Event("wavyn:library"));
+})"##;
 
 /// What the bar shows of the address (only the path in the origins of the app, without these parameters), and how its
 /// tooltips look (the class and the style of the ones of the app).
@@ -248,6 +274,9 @@ pub struct AppWindow {
     title: String,
     home: String,
     toolbar: Rc<Toolbar>,
+    downloaded: Rc<OnDownloaded>,
+    /// The folder of the blocker of advertising, once it is known.
+    ad_blocker: Option<PathBuf>,
     placement_file: PathBuf,
     context: WebContext,
     open: Option<Open>,
@@ -276,9 +305,14 @@ fn open_outside(url: &str) {
     }
 }
 
+/// With extensions (adblock.rs). All the ones that share their data must be created alike, or WebView2 fails.
+fn new_webview(context: &mut WebContext) -> WebViewBuilder<'_> {
+    WebViewBuilder::new_with_web_context(context).with_browser_extensions_enabled(true)
+}
+
 /// A webview with the links out of the window sent to the browser.
 pub fn webview_builder<'a>(context: &'a mut WebContext, url: &str) -> WebViewBuilder<'a> {
-    WebViewBuilder::new_with_web_context(context)
+    new_webview(context)
         .with_url(url)
         .with_new_window_req_handler(|url, _| {
             open_outside(&url);
@@ -324,11 +358,19 @@ fn bring_to_front(window: &Window) {
 }
 
 impl AppWindow {
-    pub fn new(title: &str, home: &str, user_data: &Path, toolbar: Toolbar) -> Self {
+    pub fn new(
+        title: &str,
+        home: &str,
+        user_data: &Path,
+        toolbar: Toolbar,
+        downloaded: Rc<OnDownloaded>,
+    ) -> Self {
         Self {
             title: title.to_string(),
             home: home.to_string(),
             toolbar: Rc::new(toolbar),
+            downloaded,
+            ad_blocker: None,
             placement_file: placement_file(user_data),
             context: web_context(user_data),
             open: None,
@@ -388,8 +430,27 @@ impl AppWindow {
         // The page tells the bar where it is
         let to_toolbar = toolbar_ref.clone();
         let from_page = page_ref.clone();
+        let opener = page_ref.clone();
         let mut builder = webview_builder(&mut self.context, url)
             .with_initialization_script(NAVIGATION_SCRIPT)
+            .with_initialization_script(APKMIRROR_SCRIPT)
+            // The store stays in the window, where its downloads go to the library. What it opens of other webs is
+            // advertising
+            .with_new_window_req_handler(move |url, _| {
+                let page = opener.upgrade();
+                let page = page.as_ref().and_then(|page| page.get());
+                let in_store = page
+                    .and_then(|page| page.url().ok())
+                    .is_some_and(|address| apkmirror::contains(&address));
+                if apkmirror::contains(&url)
+                    && let Some(page) = page
+                {
+                    let _ = page.load_url(&url);
+                } else if !in_store {
+                    open_outside(&url);
+                }
+                NewWindowResponse::Deny
+            })
             .with_ipc_handler(move |request| {
                 if let Some(href) = request.body().strip_prefix("nav:")
                     && let (Some(page), Some(toolbar)) = (from_page.upgrade(), to_toolbar.upgrade())
@@ -407,6 +468,12 @@ impl AppWindow {
             }));
         }
         let page = builder.build_as_child(window.as_ref())?;
+        if let Err(e) = downloads::watch(&page, self.downloaded.clone()) {
+            tracing::error!("Las descargas no irán a la biblioteca: {e}");
+        }
+        if let Some(folder) = &self.ad_blocker {
+            adblock::add(&page, folder);
+        }
         let _ = page_cell.set(page);
 
         // The bar asks the page
@@ -415,7 +482,7 @@ impl AppWindow {
             "hiddenParams": self.toolbar.hidden_params,
         });
         let (home, settings) = (self.home.clone(), self.toolbar.clone());
-        let toolbar = WebViewBuilder::new_with_web_context(&mut self.context)
+        let toolbar = new_webview(&mut self.context)
             .with_html(TOOLBAR_PAGE.replace("__CONFIG__", &config.to_string()))
             .with_ipc_handler(move |request| {
                 let (Some(page), Some(toolbar)) = (page_ref.upgrade(), toolbar_ref.upgrade())
@@ -452,6 +519,34 @@ impl AppWindow {
         }
         tracing::info!("Ventana abierta.");
         Ok(open)
+    }
+
+    pub fn block_ads(&mut self, folder: PathBuf) {
+        if let Some(page) = self.open.as_ref().and_then(Open::page) {
+            adblock::add(page, &folder);
+        }
+        self.ad_blocker = Some(folder);
+    }
+
+    /// An app of the store is in the library: back to it, which says so (src/routes/home.tsx). If the user is no longer in
+    /// the store, they stay where they are.
+    pub fn added(&self, package: &str, text: &str) {
+        let Some(page) = self.open.as_ref().and_then(Open::page) else {
+            return;
+        };
+        if page.url().is_ok_and(|url| apkmirror::contains(&url)) {
+            let _ = page.load_url(&format!("{}/?added={package}", self.home));
+        } else {
+            self.notice(text, false);
+        }
+    }
+
+    /// Says something on the page, if the window is open.
+    pub fn notice(&self, text: &str, error: bool) {
+        let text = serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into());
+        if let Some(page) = self.open.as_ref().and_then(Open::page) {
+            let _ = page.evaluate_script(&format!("{NOTICE_SCRIPT}({text}, {error})"));
+        }
     }
 
     /// Closing the window: its place is kept and the webviews are freed (the app goes on in the tray). Resizing it: the

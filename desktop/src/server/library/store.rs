@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::Serialize;
 
-use crate::server::android::catalog::ImageKind;
 use crate::server::apk;
 use crate::server::db;
 
@@ -24,10 +23,8 @@ pub const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS apps (
         folder TEXT NOT NULL,
         files TEXT NOT NULL,
         icon INTEGER NOT NULL,
-        recommended TEXT NOT NULL,
-        kind TEXT,
+        google TEXT NOT NULL,
         source TEXT NOT NULL,
-        auto_update INTEGER NOT NULL DEFAULT 1,
         imported_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
     );
@@ -43,7 +40,44 @@ pub const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS apps (
     CREATE INDEX IF NOT EXISTS app_history_package ON app_history(package, id);";
 
 const COLUMNS: &str = "package, name, version_name, version_code, min_sdk, target_sdk, architectures, permissions, \
-     certificate, sha256, size, folder, files, icon, recommended, kind, source, auto_update, imported_at, updated_at";
+     certificate, sha256, size, folder, files, icon, google, source, imported_at, updated_at";
+
+/// What it seems to use of Google, which the Android of the app doesn't have. Only a hint: it may work without it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Google {
+    #[default]
+    None,
+    Services,
+    /// Purchases or licenses of the Play Store.
+    Store,
+}
+
+impl Google {
+    pub fn of(found: apk::Google) -> Self {
+        match found {
+            apk::Google { store: true, .. } => Self::Store,
+            apk::Google { services: true, .. } => Self::Services,
+            _ => Self::None,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Services => "services",
+            Self::Store => "store",
+        }
+    }
+
+    fn parse(text: &str) -> Self {
+        match text {
+            "services" => Self::Services,
+            "store" => Self::Store,
+            _ => Self::None,
+        }
+    }
+}
 
 #[derive(Clone, Debug, Serialize)]
 pub struct App {
@@ -69,13 +103,9 @@ pub struct App {
     #[serde(skip)]
     pub files: Vec<String>,
     pub icon: bool,
-    /// The kind of Android that seems right for it.
-    pub recommended: ImageKind,
-    /// The one the user chose instead.
-    pub kind: Option<ImageKind>,
-    /// Where this version came from: file or fdroid.
+    pub google: Google,
+    /// Where this version came from: file, or the store (`apkmirror`).
     pub source: String,
-    pub auto_update: bool,
     pub imported_at: i64,
     pub updated_at: i64,
 }
@@ -96,27 +126,11 @@ impl App {
     }
 }
 
-/// The apps with only ARM code need the translation of the images with something of Google. Only a hint: the user can change
-/// it.
-pub fn recommended(app: &apk::App) -> ImageKind {
-    let native = |a: &String| a == "x86_64" || a == "x86";
-    if app.google.store {
-        ImageKind::GooglePlay
-    } else if app.google.services
-        || (!app.architectures.is_empty() && !app.architectures.iter().any(native))
-    {
-        ImageKind::GoogleApis
-    } else {
-        ImageKind::Standard
-    }
-}
-
 fn json<T: serde::de::DeserializeOwned + Default>(row: &Row, index: usize) -> rusqlite::Result<T> {
     Ok(serde_json::from_str(&row.get::<_, String>(index)?).unwrap_or_default())
 }
 
 fn read(row: &Row) -> rusqlite::Result<App> {
-    let kind = |text: String| ImageKind::parse(&text);
     Ok(App {
         package: row.get(0)?,
         name: row.get(1)?,
@@ -132,12 +146,10 @@ fn read(row: &Row) -> rusqlite::Result<App> {
         folder: row.get(11)?,
         files: json(row, 12)?,
         icon: row.get(13)?,
-        recommended: kind(row.get(14)?).unwrap_or(ImageKind::Standard),
-        kind: row.get::<_, Option<String>>(15)?.and_then(kind),
-        source: row.get(16)?,
-        auto_update: row.get(17)?,
-        imported_at: row.get(18)?,
-        updated_at: row.get(19)?,
+        google: Google::parse(&row.get::<_, String>(14)?),
+        source: row.get(15)?,
+        imported_at: row.get(16)?,
+        updated_at: row.get(17)?,
     })
 }
 
@@ -165,7 +177,7 @@ pub fn get(package: &str) -> anyhow::Result<App> {
     find(package)?.ok_or_else(|| anyhow::anyhow!("Esa aplicación no está en la biblioteca."))
 }
 
-/// Adds an app or changes its version, keeping what the user chose.
+/// Adds an app or changes its version, keeping when it was added.
 pub fn save(app: &App) -> rusqlite::Result<()> {
     db::with_mut(|db| save_in(db, app))
 }
@@ -180,13 +192,13 @@ fn save_in(db: &mut Connection, app: &App) -> rusqlite::Result<()> {
     transaction.execute(
         &format!(
             "INSERT INTO apps ({COLUMNS})
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
              ON CONFLICT(package) DO UPDATE SET name = excluded.name, version_name = excluded.version_name,
                 version_code = excluded.version_code, min_sdk = excluded.min_sdk, target_sdk = excluded.target_sdk,
                 architectures = excluded.architectures, permissions = excluded.permissions,
                 certificate = excluded.certificate, sha256 = excluded.sha256, size = excluded.size,
                 folder = excluded.folder, files = excluded.files, icon = excluded.icon,
-                recommended = excluded.recommended, source = excluded.source, updated_at = excluded.updated_at"
+                google = excluded.google, source = excluded.source, updated_at = excluded.updated_at"
         ),
         params![
             app.package,
@@ -203,10 +215,8 @@ fn save_in(db: &mut Connection, app: &App) -> rusqlite::Result<()> {
             app.folder,
             list(&app.files),
             app.icon,
-            app.recommended.as_str(),
-            app.kind.map(ImageKind::as_str),
+            app.google.as_str(),
             app.source,
-            app.auto_update,
             app.imported_at,
             app.updated_at,
         ],
@@ -226,22 +236,12 @@ fn save_in(db: &mut Connection, app: &App) -> rusqlite::Result<()> {
     transaction.commit()
 }
 
-pub fn set_auto_update(package: &str, enabled: bool) -> rusqlite::Result<()> {
+/// Its icon is now among its files.
+pub fn has_icon(app: &App) -> rusqlite::Result<()> {
     db::with(|db| {
         db.execute(
-            "UPDATE apps SET auto_update = ?2 WHERE package = ?1",
-            params![package, enabled],
-        )
-    })
-    .map(|_| ())
-}
-
-/// None: the recommended one.
-pub fn set_kind(package: &str, kind: Option<ImageKind>) -> rusqlite::Result<()> {
-    db::with(|db| {
-        db.execute(
-            "UPDATE apps SET kind = ?2 WHERE package = ?1",
-            params![package, kind.map(ImageKind::as_str)],
+            "UPDATE apps SET icon = 1 WHERE package = ?1 AND folder = ?2",
+            [&app.package, &app.folder],
         )
     })
     .map(|_| ())
@@ -291,28 +291,23 @@ pub mod tests {
             folder: version_code.to_string(),
             files: vec!["base.apk".into()],
             icon: false,
-            recommended: ImageKind::Standard,
-            kind: None,
+            google: Google::Store,
             source: "file".into(),
-            auto_update: true,
             imported_at: version_code,
             updated_at: version_code,
         }
     }
 
     #[test]
-    fn a_new_version_keeps_what_the_user_chose() {
+    fn a_new_version_keeps_when_it_was_added() {
         let mut db = Connection::open_in_memory().unwrap();
         db.execute_batch(SCHEMA).unwrap();
         save_in(&mut db, &app(1)).unwrap();
-        db.execute("UPDATE apps SET auto_update = 0, kind = 'google_play'", [])
-            .unwrap();
         save_in(&mut db, &app(2)).unwrap();
 
         let saved = find_in(&db, "org.example.app").unwrap().unwrap();
         assert_eq!((saved.version_code, saved.imported_at), (2, 1));
-        assert!(!saved.auto_update);
-        assert_eq!(saved.kind, Some(ImageKind::GooglePlay));
+        assert_eq!(saved.google, Google::Store);
         assert_eq!(saved.architectures, ["x86_64"]);
         let events: Vec<String> = db
             .prepare("SELECT event FROM app_history ORDER BY id")

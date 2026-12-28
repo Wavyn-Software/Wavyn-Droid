@@ -4,6 +4,7 @@
 pub const STRING_POOL: u16 = 0x0001;
 pub const XML: u16 = 0x0003;
 pub const XML_START_ELEMENT: u16 = 0x0102;
+pub const XML_END_ELEMENT: u16 = 0x0103;
 pub const XML_RESOURCE_MAP: u16 = 0x0180;
 pub const TABLE: u16 = 0x0002;
 pub const TABLE_PACKAGE: u16 = 0x0200;
@@ -127,6 +128,7 @@ pub enum Value {
     Text(String),
     /// A number, a boolean (0: false) or a colour.
     Number(u32),
+    Float(f32),
 }
 
 impl Value {
@@ -134,6 +136,7 @@ impl Value {
         match kind {
             0x01 | 0x07 => Some(Self::Reference(data)),
             0x03 => strings.get(data).map(Self::Text),
+            0x04 => Some(Self::Float(f32::from_bits(data))),
             0x10..=0x1f => Some(Self::Number(data)),
             _ => None,
         }

@@ -2,6 +2,7 @@
 //! APKM). Nothing of them is ever changed.
 
 mod chunks;
+mod drawing;
 mod signature;
 mod table;
 mod xml;
@@ -15,6 +16,7 @@ use anyhow::Context;
 use zip::ZipArchive;
 
 use chunks::Value;
+use drawing::Drawing;
 use table::Table;
 use xml::{Element, attr};
 
@@ -47,7 +49,7 @@ pub struct App {
     /// The SHA-256 of its certificate.
     pub certificate: String,
     pub google: Google,
-    /// PNG, WebP or JPEG.
+    /// PNG, WebP, JPEG or SVG.
     pub icon: Option<Vec<u8>>,
 }
 
@@ -86,7 +88,7 @@ fn number(value: Option<&Value>) -> Option<u32> {
     match value? {
         Value::Number(number) => Some(*number),
         Value::Text(text) => text.parse().ok(),
-        Value::Reference(_) => None,
+        Value::Reference(_) | Value::Float(_) => None,
     }
 }
 
@@ -190,7 +192,7 @@ impl Resources<'_> {
         let id = match value {
             Value::Text(text) => return Some(text.clone()),
             Value::Reference(id) => *id,
-            Value::Number(_) => return None,
+            Value::Number(_) | Value::Float(_) => return None,
         };
         let rank = |language: &str| match language {
             "es" => 0,
@@ -229,32 +231,18 @@ pub fn is_picture(data: &[u8]) -> bool {
         || (data.starts_with(b"RIFF") && data.get(8..12) == Some(b"WEBP"))
 }
 
-/// The picture of an icon. The ones made only of vectors have none: the page shows a generic one.
-fn picture(resources: &Resources, zips: &mut [Zip], id: u32, depth: u8) -> Option<Vec<u8>> {
-    let mut drawings = Vec::new();
+/// An icon: its biggest picture, or else its drawing.
+fn icon(resources: &Resources, zips: &mut [Zip], id: u32) -> Option<Vec<u8>> {
     for path in resources.files(id) {
         let data = zips
             .iter_mut()
             .find_map(|zip| read_entry(zip, &path, MAX_ICON));
         match data {
             Some(data) if is_picture(&data) => return Some(data),
-            Some(data) => drawings.push(data),
-            None => {}
+            _ => {}
         }
     }
-    if depth == 0 {
-        return None;
-    }
-    // An adaptive icon: the picture in front
-    drawings
-        .iter()
-        .filter_map(|data| xml::elements(data))
-        .flatten()
-        .filter(|e| e.name == "foreground" || e.name == "bitmap")
-        .find_map(|e| match e.get(attr::DRAWABLE)? {
-            Value::Reference(id) => picture(resources, zips, *id, depth - 1),
-            _ => None,
-        })
+    Drawing::new(resources, zips).icon(id)
 }
 
 fn google(elements: &[Element], permissions: &[String]) -> Google {
@@ -353,11 +341,11 @@ pub fn read(paths: &[PathBuf]) -> anyhow::Result<(App, usize)> {
         package: base.package.clone(),
         icon: None,
     };
-    let icon = application.and_then(|a| a.get(attr::ICON)).cloned();
-    if let Some(Value::Reference(id)) = icon {
+    let picture = application.and_then(|a| a.get(attr::ICON)).cloned();
+    if let Some(Value::Reference(id)) = picture {
         let mut zips: Vec<Zip> = parts.into_iter().map(|p| p.zip).collect();
         zips.push(base.zip);
-        app.icon = picture(&resources, &mut zips, id, 3);
+        app.icon = icon(&resources, &mut zips, id);
     }
     Ok((app, main))
 }

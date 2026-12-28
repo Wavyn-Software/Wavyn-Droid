@@ -12,23 +12,38 @@ Ejecuta aplicaciones de Android en Windows para usarlas como fuentes de vídeo e
 </div>
 
 > [!NOTE]
-> En desarrollo: ya hay biblioteca de aplicaciones, catálogo, actualizaciones y perfiles de Android. Falta ejecutar las
-> aplicaciones y llevarlas a OBS.
+> En desarrollo: las aplicaciones ya se ejecutan y se ven en OBS, pero el instalador todavía no incluye el Android que
+> necesitan.
 
 ## Aplicaciones
 
 -   **Biblioteca**: arrastra un APK, APKS, XAPK o APKM a la ventana. Los archivos se guardan tal como vienen, y una versión solo
     se cambia por otra igual o más nueva del mismo desarrollador.
--   **Catálogo**: las aplicaciones libres de [F-Droid](https://f-droid.org/), descargadas de su réplica oficial más rápida. Se
-    comprueba la firma del índice y el SHA-256 de cada archivo.
--   **Actualizaciones**: cada 12 horas se buscan en el catálogo versiones nuevas de lo que hay en la biblioteca. Se puede quitar
-    en los ajustes o en cada aplicación.
+-   **Catálogo**: [APKMirror](https://www.apkmirror.com/) se abre dentro de la ventana. El botón «Descargar para Wavyn» elige
+    la variante que funciona en un PC y la añade a la biblioteca. Wavyn no tiene relación con esta tienda.
+-   **Publicidad**: la de la tienda se bloquea con [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPL-3.0),
+    que se descarga de su página la primera vez.
+-   **Actualizaciones**: Wavyn mira cada 12 horas el canal RSS de APKMirror de las aplicaciones que descargaste
+    allí y te avisa si hay versión nueva. La descargas en su página y se cambia sola. Las demás tienen un botón para buscarlas.
+
+### Ejecutarlas y llevarlas a OBS
+
+Pulsa una aplicación para abrirla dentro de la ventana. Por debajo se inicia un Android oculto (algo más de medio minuto la
+primera vez) que usa unos 1,6 GB de RAM hasta que pulsas **Apagar** o cierras Wavyn; los datos de las aplicaciones se conservan. En la misma pantalla puedes elegir móvil o
+tableta, girarla y copiar los enlaces para OBS:
+
+-   **Overlay**: solo la imagen, sin fondo. Es para una fuente de navegador.
+-   **Panel**: con los controles. Es para un panel de navegador personalizado.
+
+El idioma y la zona horaria son los de Windows. Ese Android es [LineageOS](https://lineageos.org/), sin servicios de Google:
+las aplicaciones que dependen de ellos pueden fallar. Necesita la virtualización activada en la BIOS y la característica de
+Windows «Plataforma del hipervisor de Windows».
 
 ## Tus datos
 
-Los ajustes se guardan en tu equipo, en `%APPDATA%\Wavyn-Droid`; Android, las aplicaciones y los datos de
-los perfiles, en `%LOCALAPPDATA%\Wavyn-Droid`. Si ya tienes el SDK de Android Studio con su emulador, se usa ese. La aplicación usa el servidor de Wavyn
-(`bcknd.xtomanuel.dev`), cuyo código no es público, para buscar actualizaciones.
+Los ajustes se guardan en tu equipo, en `%APPDATA%\Wavyn-Droid`; las aplicaciones, en
+`%LOCALAPPDATA%\Wavyn-Droid`. La aplicación usa el servidor de Wavyn (`bcknd.xtomanuel.dev`), cuyo código no es público, para
+buscar actualizaciones.
 
 ## Desarrollo
 
@@ -54,6 +69,9 @@ parte de Rust se vuelve a compilar sola.
 
 Con la variable `WAVYN_BACKEND_URL` se usa otro servidor en vez del publicado.
 
+Para ejecutar aplicaciones hacen falta QEMU con adb y los discos de Android en `%LOCALAPPDATA%\Wavyn-Droid\Android`
+(`emulator` y `system`). Todavía no se descargan solos.
+
 ### Cómo está hecha
 
 | Carpeta                       | Contenido                                                                                  |
@@ -61,7 +79,8 @@ Con la variable `WAVYN_BACKEND_URL` se usa otro servidor en vez del publicado.
 | `src/`                        | La interfaz: una SPA de React Router.                                                      |
 | `desktop/`                    | La aplicación, en Rust: la ventana, la bandeja y las actualizaciones.                      |
 | `desktop/src/server/`         | El servidor, dentro del mismo exe: la API (`/api`, puerto 5210) y la base de datos SQLite. |
-| `desktop/src/server/android/` | El SDK de Android, los perfiles y el emulador.                                             |
+| `desktop/src/server/library/` | La biblioteca: importar aplicaciones, la tienda y sus versiones.                           |
+| `desktop/src/server/android/` | El Android oculto: la máquina virtual (QEMU), sus órdenes (adb) y su pantalla (VNC).       |
 | `installer/`                  | El instalador de NSIS.                                                                     |
 
 Los componentes comunes con las demás aplicaciones están en [Wavyn-Core](https://github.com/Wavyn-Software/Wavyn-Core).

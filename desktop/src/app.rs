@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex as StdMutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::server;
+use crate::server::library::import::{self, Incoming, Outcome};
+use crate::server::library::{apkmirror, updates};
 use crate::update;
 use crate::winsys::{self, APP_NAME, NOTIFICATION_PROTOCOL, escape_xml, icon_uri};
 
@@ -39,6 +41,18 @@ pub enum UiEvent {
     },
     /// Keep where the window is (the window of the updater takes its place), and say so.
     SaveWindowPlacement(std::sync::mpsc::Sender<()>),
+    /// An app of the store is in the library.
+    Added {
+        package: String,
+        text: String,
+    },
+    /// Say something on the page of the window, whichever it is.
+    Notice {
+        text: String,
+        error: bool,
+    },
+    /// Block the advertising with the extension of that folder, or stop doing it.
+    BlockAds(PathBuf),
     /// Close the window at once (the one of the updater is on screen in its place).
     CloseWindow,
     Quit,
@@ -184,11 +198,59 @@ impl App {
         }
     }
 
+    /// The blocker of advertising of the window, always on. The first time it is downloaded.
+    fn block_ads(self: &Arc<Self>) {
+        let app = self.clone();
+        self.spawn_task(async move {
+            match server::adblock::prepare().await {
+                Ok(folder) => app.send_ui(UiEvent::BlockAds(folder)),
+                Err(e) => {
+                    tracing::warn!("[Publicidad] No se puede descargar el bloqueador: {e:#}")
+                }
+            }
+        });
+    }
+
     /// The window of the app (window.rs), on that page if there is one: it lives on the thread of the tray.
     pub fn open_window(&self, url: Option<&str>) {
         self.send_ui(UiEvent::ShowWindow {
             url: url.map(String::from),
             mark: None,
+        });
+    }
+
+    /// An app downloaded from the store in the window: to the library.
+    pub fn add_downloaded(self: &Arc<Self>, file: Incoming, address: &str) {
+        let app = self.clone();
+        let page = updates::page(address);
+        self.runtime.spawn_blocking(move || {
+            let (added, outcome) = match import::import(&file, apkmirror::APKMIRROR) {
+                Ok(result) => result,
+                Err(e) => {
+                    tracing::warn!("[Library] {}: {e:#}", file.file().display());
+                    app.send_ui(UiEvent::Notice {
+                        text: format!("No se pudo añadir: {e:#}"),
+                        error: true,
+                    });
+                    return;
+                }
+            };
+            if let Some(page) = page
+                && let Err(e) = updates::remember(&added.package, &page)
+            {
+                tracing::warn!("[Library] {}: {e}", added.package);
+            }
+            let text = match outcome {
+                Outcome::Imported => format!("{} está en tu biblioteca", added.name),
+                Outcome::Updated => {
+                    format!("{} actualizada a la {}", added.name, added.version_name)
+                }
+                Outcome::Already => format!("Ya tenías {}", added.name),
+            };
+            app.send_ui(UiEvent::Added {
+                package: added.package,
+                text,
+            });
         });
     }
 
@@ -254,6 +316,7 @@ impl App {
         // The registry as the setting says, before anything that can fail or take long
         let enabled = |key: &str| server::settings::get(key).as_deref() == Some("true");
         self.apply_auto_start(enabled(server::settings::AUTO_START));
+        self.block_ads();
 
         let router = crate::web::router(self.clone());
         for listener in listeners {
@@ -634,17 +697,17 @@ impl App {
         for task in self.tasks.lock().unwrap().drain(..) {
             task.abort();
         }
-        // The server closes its connections and the database (its WAL folded in), in a thread of its own: this can be
+        // The server turns Android off (it has to save its data) and closes its connections and the database (its WAL folded in), in a thread of its own: this can be
         // called from a task of the runtime, and a task spawned from it would wait in the queue of this blocked worker
         let (done, closed) = std::sync::mpsc::channel();
         let runtime = self.runtime.clone();
         std::thread::spawn(move || {
             runtime.block_on(async {
-                let _ = tokio::time::timeout(Duration::from_secs(25), server::shutdown()).await;
+                let _ = tokio::time::timeout(Duration::from_secs(40), server::shutdown()).await;
             });
             let _ = done.send(());
         });
-        let _ = closed.recv_timeout(Duration::from_secs(26));
+        let _ = closed.recv_timeout(Duration::from_secs(41));
         let _ = std::fs::remove_file(&self.paths.launcher);
         if let Some(guard) = self.sentry.lock().unwrap().take() {
             guard.flush(Some(Duration::from_secs(2)));

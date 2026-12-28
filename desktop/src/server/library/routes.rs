@@ -5,15 +5,15 @@ use axum::body::Body;
 use axum::extract::{Path, Query};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use futures_util::StreamExt;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::AsyncWriteExt;
 
 use super::import::{self, Incoming};
-use super::{downloads, store, updates};
-use crate::server::android::catalog::ImageKind;
+use super::{store, updates};
+use crate::server::android;
 use crate::server::api::{DONE, answer};
 
 const MAX_UPLOAD: u64 = 16 * 1024 * 1024 * 1024;
@@ -23,26 +23,18 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/library", get(list))
         .route("/api/library/import", post(add))
         .route("/api/library/updates", post(check_updates))
-        .route("/api/downloads", get(download_list))
-        .route(
-            "/api/downloads/{package}",
-            axum::routing::delete(download_cancel),
-        )
-        .route(
-            "/api/library/{package}",
-            axum::routing::patch(change).delete(remove),
-        )
+        .route("/api/library/{package}", delete(remove))
         .route("/api/library/{package}/icon", get(icon))
         .route("/api/library/{package}/history", get(history))
 }
 
 async fn list() -> Response {
     let result = || {
+        let updates = updates::found()?;
         let mut list = Vec::new();
         for app in store::all()? {
-            let update = updates::available(&app)?;
             let mut value = json!(app);
-            value["update"] = json!(update);
+            value["update"] = json!(updates.get(&app.package));
             list.push(value);
         }
         Ok(json!(list))
@@ -50,18 +42,8 @@ async fn list() -> Response {
     answer(result())
 }
 
-/// Now, even if it was done a while ago.
 async fn check_updates() -> Response {
-    answer(updates::check(true).await.map(DONE))
-}
-
-async fn download_list() -> Response {
-    answer(Ok(json!(downloads::all())))
-}
-
-async fn download_cancel(Path(package): Path<String>) -> Response {
-    downloads::cancel(&package);
-    answer(Ok(DONE(())))
+    answer(updates::check().await.map(DONE))
 }
 
 #[derive(Deserialize)]
@@ -86,7 +68,7 @@ async fn add(Query(file): Query<FileName>, body: Body) -> Response {
         target.flush().await?;
         drop(target);
         let (app, outcome) =
-            tokio::task::spawn_blocking(move || import::import(&incoming, "file", None)).await??;
+            tokio::task::spawn_blocking(move || import::import(&incoming, "file")).await??;
         Ok(json!({ "app": app, "outcome": outcome }))
     };
     let result: anyhow::Result<Value> = result.await;
@@ -96,34 +78,12 @@ async fn add(Query(file): Query<FileName>, body: Body) -> Response {
     answer(result)
 }
 
-/// Missing (nothing changes) is not the same as null (the recommended one).
-fn some<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Option<ImageKind>>, D::Error> {
-    Deserialize::deserialize(value).map(Some)
-}
-
-#[derive(Deserialize)]
-struct Change {
-    auto_update: Option<bool>,
-    #[serde(default, deserialize_with = "some")]
-    kind: Option<Option<ImageKind>>,
-}
-
-async fn change(Path(package): Path<String>, axum::Json(change): axum::Json<Change>) -> Response {
-    let result = || {
-        store::get(&package)?;
-        if let Some(enabled) = change.auto_update {
-            store::set_auto_update(&package, enabled)?;
-        }
-        if let Some(kind) = change.kind {
-            store::set_kind(&package, kind)?;
-        }
-        Ok(json!(store::get(&package)?))
-    };
-    answer(result())
-}
-
 async fn remove(Path(package): Path<String>) -> Response {
+    let name = package.clone();
     let result = tokio::task::spawn_blocking(move || import::remove(&package)).await;
+    if matches!(result, Ok(Ok(()))) {
+        tokio::spawn(async move { android::removed(&name).await });
+    }
     answer(result.map_err(Into::into).flatten().map(DONE))
 }
 
@@ -146,12 +106,18 @@ async fn icon(Path(package): Path<String>) -> Response {
     let kind = match data.first() {
         Some(0x89) => "image/png",
         Some(0xff) => "image/jpeg",
+        Some(b'<') => "image/svg+xml",
         _ => "image/webp",
     };
     (
         [
             (header::CONTENT_TYPE, kind),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            // An SVG opened as a page can only draw
+            (
+                header::CONTENT_SECURITY_POLICY,
+                "default-src 'none'; img-src data:",
+            ),
             (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
         ],
         data,

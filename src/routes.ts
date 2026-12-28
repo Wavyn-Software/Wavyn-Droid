@@ -6,8 +6,10 @@ import { index, type RouteConfig, route } from "@react-router/dev/routes";
 export default [
     index("./routes/home.tsx"),
     route("catalog", "./routes/catalog.tsx"),
+    route("run", "./routes/run.tsx"),
+    route("panel", "./routes/panel.tsx"),
+    route("overlay", "./routes/overlay.tsx"),
     route("settings", "./routes/settings.tsx"),
-    route("android", "./routes/android.tsx"),
     route("update", "./routes/update.tsx"),
     route("changelog", "./routes/changelog.tsx")
 ] satisfies RouteConfig;

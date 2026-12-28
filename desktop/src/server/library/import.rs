@@ -9,9 +9,9 @@ use anyhow::Context;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use super::store::{self, App};
+use super::store::{self, App, Google};
 use crate::server::apk;
-use crate::server::{android, db};
+use crate::server::{db, files};
 
 const MAX_PARTS: usize = 300;
 /// Of everything inside a file.
@@ -31,24 +31,35 @@ pub enum Outcome {
 }
 
 /// A folder of its own for a file that is being received. It is removed when it is no longer used.
-pub struct Incoming(PathBuf);
+pub struct Incoming {
+    folder: PathBuf,
+    name: String,
+}
 
 impl Incoming {
     pub fn new() -> anyhow::Result<Self> {
+        Self::named("received")
+    }
+
+    /// `name`: only of a file, never a path.
+    pub fn named(name: &str) -> anyhow::Result<Self> {
         let folder = super::incoming().join(uuid::Uuid::new_v4().to_string());
         fs::create_dir_all(&folder)?;
-        Ok(Self(folder))
+        Ok(Self {
+            folder,
+            name: name.to_string(),
+        })
     }
 
     /// Where the file received goes.
     pub fn file(&self) -> PathBuf {
-        self.0.join("received")
+        self.folder.join(&self.name)
     }
 }
 
 impl Drop for Incoming {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        let _ = fs::remove_dir_all(&self.folder);
     }
 }
 
@@ -56,12 +67,12 @@ impl Drop for Incoming {
 fn check_update(current: &App, new: &apk::App) -> anyhow::Result<()> {
     anyhow::ensure!(
         current.certificate == new.certificate,
-        "«{}» ya está en la biblioteca con la firma de otro desarrollador. Para usar esta, borra antes la que tienes.",
+        "«{}» ya está en la biblioteca con la firma de otro desarrollador. Para usar esta, desinstala antes la que tienes.",
         current.name
     );
     anyhow::ensure!(
         new.version_code >= current.version_code,
-        "Ya tienes una versión más nueva de «{}» ({}). Para volver a la {}, borra antes la que tienes.",
+        "Ya tienes una versión más nueva de «{}» ({}). Para volver a la {}, desinstala antes la que tienes.",
         current.name,
         current.version_name,
         new.version_name
@@ -72,7 +83,7 @@ fn check_update(current: &App, new: &apk::App) -> anyhow::Result<()> {
 fn sha256(path: &Path) -> anyhow::Result<String> {
     let mut hash = Sha256::new();
     std::io::copy(&mut File::open(path)?, &mut hash)?;
-    Ok(android::catalog::hex(&hash.finalize()))
+    Ok(files::hex(&hash.finalize()))
 }
 
 /// The name of the extra data of an app (main.12.org.example.app.obb): what comes in the file isn't used as a path.
@@ -98,7 +109,7 @@ fn extract(received: &Path, to: &Path) -> anyhow::Result<(Vec<PathBuf>, Vec<Stri
         .map(|name| name.into_owned())
         .collect();
     let mut left = MAX_SIZE.min(
-        android::free_disk(to)
+        files::free_disk(to)
             .unwrap_or(u64::MAX)
             .saturating_sub(1024 * 1024 * 1024),
     );
@@ -143,17 +154,35 @@ fn copy_entry<R: Read + std::io::Seek>(
     Ok(())
 }
 
-/// Adds the file received to the library (it takes a while: outside the async threads). `expected`: what it must be, if
-/// it comes from a catalog.
-pub fn import(
-    incoming: &Incoming,
-    source: &str,
-    expected: Option<(&str, i64)>,
-) -> anyhow::Result<(App, Outcome)> {
+/// The icons of the apps that were added without one, by a version that couldn't read it.
+pub fn find_icons() -> anyhow::Result<()> {
+    let _one = IMPORT.lock().unwrap_or_else(|e| e.into_inner());
+    for app in store::all()?.iter().filter(|app| !app.icon) {
+        let parts: Vec<PathBuf> = app
+            .files
+            .iter()
+            .filter(|name| name.ends_with(".apk"))
+            .map(|name| app.path().join(name))
+            .collect();
+        match apk::read(&parts) {
+            Ok((found, _)) => {
+                if let Some(icon) = found.icon {
+                    fs::write(app.path().join(ICON), icon)?;
+                    store::has_icon(app)?;
+                }
+            }
+            Err(e) => tracing::warn!("[Library] {}: {e:#}", app.package),
+        }
+    }
+    Ok(())
+}
+
+/// Adds the file received to the library (it takes a while: outside the async threads).
+pub fn import(incoming: &Incoming, source: &str) -> anyhow::Result<(App, Outcome)> {
     let _one = IMPORT.lock().unwrap_or_else(|e| e.into_inner());
     let received = incoming.file();
     let hash = sha256(&received)?;
-    let stage = incoming.0.join("app");
+    let stage = incoming.folder.join("app");
     fs::create_dir_all(&stage)?;
 
     let single = apk::is_apk(&apk::open_zip(&received)?);
@@ -163,12 +192,6 @@ pub fn import(
         extract(&received, &stage)?
     };
     let (new, main) = apk::read(&parts)?;
-    if let Some((package, version)) = expected {
-        anyhow::ensure!(
-            new.package == package && new.version_code == version,
-            "La descarga no es la aplicación que dice el catálogo."
-        );
-    }
     let current = store::find(&new.package)?;
     if let Some(current) = current {
         check_update(&current, &new)?;
@@ -178,30 +201,30 @@ pub fn import(
     }
 
     // The files, with names of this app
-    let mut files = vec!["base.apk".to_string()];
+    let mut names = vec!["base.apk".to_string()];
     for (index, part) in parts.iter().enumerate() {
         if index == main {
-            fs::rename(part, stage.join(&files[0]))?;
+            fs::rename(part, stage.join(&names[0]))?;
         } else {
             let name = format!("split-{index}.apk");
             fs::rename(part, stage.join(&name))?;
-            files.push(name);
+            names.push(name);
         }
     }
     let mut left = MAX_SIZE;
     for entry in extra {
         let name = entry.rsplit(['/', '\\']).next().unwrap_or_default();
-        if is_obb(name, &new.package) && !files.iter().any(|f| f == name) {
+        if is_obb(name, &new.package) && !names.iter().any(|f| f == name) {
             copy_entry(
                 &mut apk::open_zip(&received)?,
                 &entry,
                 &stage.join(name),
                 &mut left,
             )?;
-            files.push(name.to_string());
+            names.push(name.to_string());
         }
     }
-    let size = files
+    let size = names
         .iter()
         .map(|name| fs::metadata(stage.join(name)).map(|m| m.len()))
         .sum::<std::io::Result<u64>>()?;
@@ -218,7 +241,7 @@ pub fn import(
     fs::rename(&stage, &target).context("No se puede guardar la aplicación.")?;
     let now = db::now_ms();
     let app = App {
-        recommended: store::recommended(&new),
+        google: Google::of(new.google),
         package: new.package,
         name: new.name,
         version_name: new.version_name,
@@ -231,11 +254,9 @@ pub fn import(
         sha256: hash,
         size,
         folder,
-        files,
+        files: names,
         icon: new.icon.is_some(),
-        kind: None,
         source: source.to_string(),
-        auto_update: true,
         imported_at: now,
         updated_at: now,
     };
@@ -304,12 +325,6 @@ mod tests {
         assert!(check_update(&current, &version(5, "aa")).is_ok());
         assert!(check_update(&current, &version(4, "aa")).is_err());
         assert!(check_update(&current, &version(6, "bb")).is_err());
-    }
-
-    #[test]
-    fn arm_apps_need_the_translation() {
-        use android::catalog::ImageKind;
-        assert_eq!(store::recommended(&version(1, "aa")), ImageKind::GoogleApis);
     }
 
     #[test]

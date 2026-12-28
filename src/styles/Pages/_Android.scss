@@ -1,136 +1,97 @@
 // src/styles/Pages/_Android.scss
 //
-// Solo lo propio de Android: las secciones, los campos y los botones son de Wavyn-Core.
+// Una aplicación en marcha: en la ventana, en un panel de OBS y como fuente de OBS.
 
 @use "@wavyn/core/styles/variables" as *;
 @use "@wavyn/core/styles/mixins" as *;
 
-.android-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
+// La fuente de OBS no tiene fondo.
+html:has(.android-page--overlay),
+body:has(.android-page--overlay) {
+  background: transparent;
 }
 
-.android-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
+.android-page {
+  height: 100vh;
+  padding: 14px;
 
-  &--end {
-    justify-content: flex-end;
+  &--panel {
+    padding: 8px;
+  }
+
+  &--overlay {
+    padding: 0;
   }
 }
 
-.android-notice {
+.android-player {
+  height: 100%;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 12px;
-  margin-top: 14px;
-  padding: 10px 12px;
-  border: 1px solid $border-soft;
-  border-radius: $radius-sm;
-  font-size: 12px;
+}
 
-  &--error {
-    border-color: rgba($danger, 0.3);
-    background: rgba($danger, 0.06);
-    color: $danger;
+.android-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.android-area {
+  min-height: 0;
+  height: 100%;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.android-screen {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+
+  &__square {
+    position: absolute;
   }
 }
 
-.android-progress {
-  margin-top: 14px;
-  font-size: 12px;
-
-  &__label {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 8px;
-    color: $text-secondary;
-  }
-}
-
-.android-empty {
-  margin: 0;
+.android-waiting {
+  width: min(360px, 100%);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 auto;
   color: $text-muted;
   font-size: 12px;
+  text-align: center;
+
+  strong {
+    color: $text;
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  .progress-bar {
+    width: 100%;
+  }
 }
 
-.android-profiles {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.android-running {
+  @include card;
 
-.android-profile {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 10px 0;
+  padding: 10px 14px;
+  font-size: 12px;
 
-  & + & {
-    border-top: 1px solid $border-soft;
-  }
-
-  &__text {
-    min-width: 0;
+  span {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-
-    strong {
-      font-size: 13px;
-      font-weight: 650;
-    }
-
-    small {
-      color: $text-muted;
-      font-size: 11px;
-    }
-
-    .android-profile__error {
-      color: $danger;
-    }
-
-    .android-profile__warning {
-      color: $warning;
-    }
-  }
-}
-
-.android-phase {
-  @include pill($warning);
-
-  &--running {
-    @include pill($success);
-  }
-}
-
-.android-license {
-  &__intro {
-    margin: 0 0 12px;
-    color: $text-secondary;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-
-  &__text {
-    @include thin-scrollbar;
-
-    max-height: 45vh;
-    margin: 0 0 12px;
-    padding: 12px;
-    overflow: auto;
-    border: 1px solid $border-soft;
-    border-radius: $radius-sm;
-    background: rgba($text, 0.03);
-    color: $text-secondary;
-    font-family: inherit;
-    font-size: 11px;
-    line-height: 1.5;
-    white-space: pre-wrap;
   }
 }

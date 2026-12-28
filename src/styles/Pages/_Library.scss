@@ -41,6 +41,7 @@
   color: $text;
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition: $transition;
 
@@ -75,6 +76,47 @@
     small {
       color: $text-muted;
       font-size: 11px;
+    }
+  }
+}
+
+// La tarjeta ejecuta la aplicación; al pasar por encima (o con el teclado) salen sus dos botones, uno sobre otro.
+.app-item {
+  position: relative;
+
+  &__actions {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    opacity: 0;
+    transform: translateY(-50%);
+    transition: $transition;
+
+    .panel-button {
+      min-height: 0;
+      height: 26px;
+      justify-content: flex-start;
+      padding: 0 9px;
+      font-size: 11px;
+    }
+  }
+
+  &:hover,
+  &:focus-within {
+    .app-item__actions {
+      opacity: 1;
+    }
+
+    // El sitio de los botones
+    .app-card {
+      padding-right: 122px;
+    }
+
+    .app-card__update {
+      display: none;
     }
   }
 }
@@ -188,7 +230,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 14px;
-    margin: 0;
+    margin: 12px 0 0;
     font-size: 12px;
 
     > div:has(code) {
@@ -230,60 +272,6 @@
   }
 }
 
-.app-grid--wide {
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-}
-
-.app-card__owned {
-  flex-shrink: 0;
-  color: $success;
-}
-
-.app-card__update {
-  @include pill($primary);
-}
-
-.download-list {
-  @include card;
-
-  margin: 0;
-  padding: 0 14px;
-  list-style: none;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-
-    & + li {
-      border-top: 1px solid $border-soft;
-    }
-  }
-
-  &__text {
-    min-width: 0;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-
-    strong {
-      font-size: 13px;
-      font-weight: 650;
-    }
-
-    small {
-      color: $text-muted;
-      font-size: 11px;
-    }
-
-    .download-list__error {
-      color: $danger;
-    }
-  }
-}
-
 .catalog-warnings {
   display: flex;
   align-items: center;
@@ -297,25 +285,6 @@
   }
 }
 
-.catalog-description {
-  margin: 0;
-  color: $text-secondary;
-  font-size: 12px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
-.catalog-links {
-  display: flex;
-  gap: 16px;
-  margin: 0;
-  font-size: 12px;
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: $primary-hover;
-  }
+.app-card__update {
+  @include pill($primary);
 }

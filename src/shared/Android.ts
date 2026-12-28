@@ -1,78 +1,37 @@
 // src/shared/Android.ts
 
-/** Lo que tiene Android de Google (desktop/src/server/android/catalog.rs). */
-export type AndroidKind = "standard" | "google_apis" | "google_play";
+export type Device = "phone" | "tablet";
 
-export const ANDROID_KINDS: Record<AndroidKind, { label: string; description: string }> = {
-    standard: { label: "Estándar", description: "Sin nada de Google. La que menos ocupa y consume." },
-    google_apis: { label: "Google APIs", description: "Con los servicios de Google, sin Play Store." },
-    google_play: { label: "Google Play", description: "Con los servicios de Google y Play Store." }
-};
-
-/** La versión comercial de cada API. */
-const ANDROID_VERSIONS: Record<number, string> = { 30: "11", 31: "12", 32: "12L", 33: "13", 34: "14", 35: "15", 36: "16" };
-
-export const androidVersion = (api: number) => (ANDROID_VERSIONS[api] ? `Android ${ANDROID_VERSIONS[api]}` : `API ${api}`);
-
-export interface AndroidImage {
-    path: string;
-    api: number;
-    kind: AndroidKind;
-    installed: boolean;
-    /** Bytes que faltan por descargar para usarla, con el emulador y adb si no están. */
-    download: number;
-    /** Las licencias de lo que falta. */
-    licenses: string[];
+export interface AndroidScreen {
+    device: Device;
+    landscape: boolean;
 }
 
-export interface AndroidLicense {
-    id: string;
-    text: string;
-    hash: string;
-}
+export type AndroidPhase = "off" | "starting" | "ready" | "stopping" | "failed";
 
-export interface AndroidCatalog {
-    images: AndroidImage[];
-    licenses: Record<string, AndroidLicense>;
-}
-
-export interface AndroidProfileOptions {
-    name: string;
-    image: string;
-    width: number;
-    height: number;
-    density: number;
-    ram_mb: number;
-    cores: number;
-}
-
-export interface AndroidProfile extends AndroidProfileOptions {
-    id: string;
-    /** `null`: cerrado. */
-    phase: "starting" | "running" | "stopping" | null;
-    /** Por qué se cerró solo la última vez. */
-    error: string | null;
-}
-
+/** Cómo está Android (desktop/src/server/android/mod.rs). */
 export interface AndroidStatus {
-    sdk: { path: string; emulator: string | null; adb: string | null };
-    /** En MB. */
-    memory: { total: number; free: number };
-    install: {
-        status: "idle" | "downloading" | "unpacking" | "error";
-        package: string | null;
-        downloaded: number;
-        total: number;
-        error: string | null;
-    };
-    profiles: AndroidProfile[];
+    /** Si este PC tiene los archivos de Android. */
+    installed: boolean;
+    phase: AndroidPhase;
+    /** Lo que está haciendo. */
+    step: string;
+    /** La aplicación abierta, o la que se quería abrir. */
+    package: string | null;
+    name: string | null;
+    error: string | null;
+    screen: AndroidScreen;
+    size: [width: number, height: number];
+    /** El lado del cuadrado en cuyo centro está la pantalla. */
+    side: number;
+    /** De la conexión con la pantalla. Solo mientras está lista. */
+    password: string | null;
 }
 
-/** `system-images;android-34;google_apis;x86_64` → «Android 14 · Google APIs». */
-export function describeImage(path: string) {
-    const [, android, tag] = path.split(";");
-    const kind: AndroidKind =
-        tag === "google_apis" ? "google_apis" : tag === "google_apis_playstore" ? "google_play" : "standard";
+/** Una aplicación en marcha. En `?app=`: con puntos en la ruta parecería un archivo. */
+const appPath = (page: string) => (packageName: string) => `/${page}?${new URLSearchParams({ app: packageName })}`;
 
-    return `${androidVersion(Number(android?.replace("android-", "")))} · ${ANDROID_KINDS[kind].label}`;
-}
+export const runPath = appPath("run");
+/** Los enlaces para OBS. */
+export const panelPath = appPath("panel");
+export const overlayPath = appPath("overlay");

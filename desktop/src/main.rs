@@ -3,7 +3,9 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod adblock;
 mod app;
+mod downloads;
 mod instance;
 mod server;
 mod tray;
@@ -122,6 +124,10 @@ fn main() {
             tooltip_class: "app-tooltip app-tooltip--below app-tooltip--visible".to_string(),
             tooltip_style: String::new(),
         },
+        {
+            let app = app.clone();
+            std::rc::Rc::new(move |file, address| app.add_downloaded(file, address))
+        },
     );
     event_loop.run(move |event, target, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -155,6 +161,9 @@ fn main() {
                     window.save_now();
                     let _ = saved.send(());
                 }
+                UiEvent::Added { package, text } => window.added(&package, &text),
+                UiEvent::Notice { text, error } => window.notice(&text, error),
+                UiEvent::BlockAds(extension) => window.block_ads(extension),
                 UiEvent::CloseWindow => window.close(),
                 UiEvent::Menu(id) => tray::on_menu(&app, &id),
                 UiEvent::Tray(event) => tray::on_tray(&app, &event),

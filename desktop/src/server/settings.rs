@@ -9,13 +9,13 @@ use super::db;
 const DEFAULTS: &[(&str, &str)] = &[
     (AUTO_START, "false"),
     (AUTO_OPEN_BROWSER, "false"),
-    (UPDATE_APPS, "true"),
+    (CHECK_APPS, "true"),
 ];
 
 pub const AUTO_START: &str = "application.auto_start";
 pub const AUTO_OPEN_BROWSER: &str = "application.auto_open_browser";
 /// Looking for new versions of the apps of the library on its own.
-pub const UPDATE_APPS: &str = "library.auto_update";
+pub const CHECK_APPS: &str = "library.check_updates";
 
 #[derive(Serialize)]
 pub struct Setting {

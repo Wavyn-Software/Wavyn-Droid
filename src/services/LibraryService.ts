@@ -2,7 +2,6 @@
 
 import { apiRequest } from "@wavyn/core/lib/api";
 
-import type { AndroidKind } from "@/shared/Android";
 import type { AppEvent, ImportResult, LibraryApp, ListedApp } from "@/shared/Library";
 
 const app = (packageName: string) => `/api/library/${encodeURIComponent(packageName)}`;
@@ -31,9 +30,8 @@ function importFile(file: File, onProgress: (fraction: number) => void) {
 /** La API de la biblioteca (desktop/src/server/library/routes.rs). */
 const LibraryService = {
     list: () => apiRequest<ListedApp[]>("/api/library"),
+    checkUpdates: () => apiRequest("/api/library/updates", { method: "POST" }),
     history: (packageName: string) => apiRequest<AppEvent[]>(`${app(packageName)}/history`),
-    change: (packageName: string, change: { auto_update?: boolean; kind?: AndroidKind | null }) =>
-        apiRequest<LibraryApp>(app(packageName), { method: "PATCH", body: change }),
     remove: (packageName: string) => apiRequest(app(packageName), { method: "DELETE" }),
     importFile,
 

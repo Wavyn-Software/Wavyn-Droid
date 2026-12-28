@@ -1,11 +1,8 @@
 // src/shared/Library.ts
 
-import type { AndroidKind } from "@/shared/Android";
-import type { CatalogVersion } from "@/shared/Catalog";
+export type AppSource = "file" | "apkmirror";
 
-export type AppSource = "file" | "fdroid";
-
-export const APP_SOURCES: Record<AppSource, string> = { file: "Archivo", fdroid: "F-Droid" };
+export const APP_SOURCES: Record<AppSource, string> = { file: "Archivo", apkmirror: "APKMirror" };
 
 /** Una aplicación de la biblioteca (desktop/src/server/library/store.rs). */
 export interface LibraryApp {
@@ -23,18 +20,16 @@ export interface LibraryApp {
     sha256: string;
     size: number;
     icon: boolean;
-    recommended: AndroidKind;
-    /** El que ha elegido el usuario en lugar del recomendado. */
-    kind: AndroidKind | null;
+    /** Lo que parece usar de Google. Es orientativo. */
+    google: "none" | "services" | "store";
     source: AppSource;
-    auto_update: boolean;
     imported_at: number;
     updated_at: number;
 }
 
-/** Como la da la lista: con la versión nueva que hay en el catálogo, si la hay. */
+/** Como la da la lista: con la versión nueva que hay en APKMirror, si la hay (desktop/src/server/library/updates.rs). */
 export interface ListedApp extends LibraryApp {
-    update: CatalogVersion | null;
+    update: { version_name: string; url: string } | null;
 }
 
 export interface AppEvent {
@@ -48,4 +43,13 @@ export interface AppEvent {
 export interface ImportResult {
     app: LibraryApp;
     outcome: "imported" | "updated" | "already";
+}
+
+/** Lo que puede hacer que no funcione en un Android libre de 64 bits (x86_64), sin nada de Google. */
+export function compatibilityWarning({ architectures, google }: LibraryApp) {
+    if (architectures.length > 0 && !architectures.includes("x86_64")) return "Solo tiene código para móviles (ARM): no funcionará en un PC.";
+    if (google === "store") return "Usa compras o licencias de Google Play: puede que no funcione.";
+    if (google === "services") return "Usa servicios de Google: puede que algo no funcione.";
+
+    return null;
 }

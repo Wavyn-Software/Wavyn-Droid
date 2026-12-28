@@ -11,7 +11,7 @@ use axum::routing::get;
 use axum::routing::post;
 use serde_json::{Value, json};
 
-use super::{BACKEND, android, fdroid, host, http, library, settings, update};
+use super::{BACKEND, android, host, http, library, settings, update};
 
 pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
     Router::new()
@@ -25,7 +25,6 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/update/version", get(update_version))
         .merge(android::routes::router())
         .merge(library::routes::router())
-        .merge(fdroid::routes::router())
         .layer(axum::middleware::from_fn(same_origin))
 }
 
@@ -36,13 +35,23 @@ async fn same_origin(request: axum::extract::Request, next: axum::middleware::Ne
     if method == axum::http::Method::GET || method == axum::http::Method::HEAD {
         return next.run(request).await;
     }
-    let headers = request.headers();
+    if !is_own_page(request.headers()) {
+        return reply(
+            StatusCode::FORBIDDEN,
+            json!({ "error": "Petición no permitida." }),
+        );
+    }
+    next.run(request).await
+}
+
+/// Whether a request comes from a page of the app.
+pub fn is_own_page(headers: &axum::http::HeaderMap) -> bool {
     let host = headers.get(header::HOST).and_then(|h| h.to_str().ok());
     let origin = headers
         .get(header::ORIGIN)
         .and_then(|o| o.to_str().ok())
         .and_then(|o| reqwest::Url::parse(o).ok());
-    let same = match (origin, host) {
+    match (origin, host) {
         (Some(origin), Some(host)) => {
             let origin_host = match origin.port() {
                 Some(port) => format!("{}:{port}", origin.host_str().unwrap_or_default()),
@@ -51,14 +60,7 @@ async fn same_origin(request: axum::extract::Request, next: axum::middleware::Ne
             origin_host.eq_ignore_ascii_case(host)
         }
         _ => false,
-    };
-    if !same {
-        return reply(
-            StatusCode::FORBIDDEN,
-            json!({ "error": "Petición no permitida." }),
-        );
     }
-    next.run(request).await
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────────

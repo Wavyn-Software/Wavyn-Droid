@@ -1,11 +1,12 @@
 //! The server of the app, in this process: the database (the settings), the API (/api, in the router of web.rs) and the
 //! updates.
 
+pub mod adblock;
 pub mod android;
 pub mod api;
 pub mod apk;
 pub mod db;
-pub mod fdroid;
+pub mod files;
 pub mod library;
 pub mod settings;
 pub mod update;
@@ -34,6 +35,12 @@ pub mod paths {
         PathBuf::from(appdata).join("Wavyn-Droid")
     }
 
+    /// %LOCALAPPDATA%\Wavyn-Droid: what takes a lot of space and never leaves this computer (the apps).
+    pub fn local() -> PathBuf {
+        let local = std::env::var_os("LOCALAPPDATA").unwrap_or_else(|| ".".into());
+        PathBuf::from(local).join("Wavyn-Droid")
+    }
+
     pub fn database() -> PathBuf {
         main().join("Database")
     }
@@ -49,14 +56,13 @@ pub fn http() -> &'static reqwest::Client {
         reqwest::Client::builder()
             .user_agent(concat!("Wavyn-Droid/", env!("WAVYN_VERSION")))
             .connect_timeout(Duration::from_secs(15))
-            .gzip(false)
             .build()
             .expect("http client")
     });
     &CLIENT
 }
 
-/// What the server asks of the desktop app: applying the auto-start setting and running the downloaded installer.
+/// What the server asks of the desktop app: applying the settings and running the downloaded installer.
 pub trait Host: Send + Sync {
     fn apply_auto_start(&self, enabled: bool);
     fn install_update(&self, installer: &Path, version: Option<&str>) -> anyhow::Result<()>;
@@ -104,7 +110,7 @@ pub async fn shutdown() {
     if !STARTED.swap(false, Ordering::SeqCst) {
         return;
     }
-    android::emulator::shutdown().await;
+    android::stop().await;
     db::close();
     tracing::info!("Aplicación detenida.");
 }

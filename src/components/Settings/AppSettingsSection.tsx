@@ -8,9 +8,9 @@ import { apiRequest } from "@wavyn/core/lib/api";
 /** Los ajustes de la aplicación, guardados en el equipo (/api/settings, desktop/src/server/api.rs). */
 const AUTO_START = "application.auto_start";
 const AUTO_OPEN_WINDOW = "application.auto_open_browser";
-const UPDATE_APPS = "library.auto_update";
+const CHECK_APPS = "library.check_updates";
 
-type SettingKey = typeof AUTO_START | typeof AUTO_OPEN_WINDOW | typeof UPDATE_APPS;
+type SettingKey = typeof AUTO_START | typeof AUTO_OPEN_WINDOW | typeof CHECK_APPS;
 type AppSettings = Record<SettingKey, boolean>;
 
 const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
@@ -25,13 +25,13 @@ const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
         description: "Abre automáticamente la ventana de la aplicación al iniciar; si no, se queda en la bandeja."
     },
     {
-        key: UPDATE_APPS,
-        title: "Actualizar las aplicaciones de Android",
-        description: "Busca versiones nuevas en el catálogo cada 12 horas. Se puede quitar en cada aplicación."
+        key: CHECK_APPS,
+        title: "Buscar versiones nuevas de las aplicaciones",
+        description: "Cada 12 horas, de las que descargaste en APKMirror. Te avisa en la biblioteca."
     }
 ];
 
-/** Iniciar con Windows, abrir la ventana al iniciar y actualizar las aplicaciones de la biblioteca. */
+/** Iniciar con Windows, abrir la ventana al iniciar y buscar versiones nuevas. */
 export default function AppSettingsSection() {
     const toast = useToast();
 
@@ -46,7 +46,7 @@ export default function AppSettingsSection() {
                 setSettings({
                     [AUTO_START]: isOn(AUTO_START),
                     [AUTO_OPEN_WINDOW]: isOn(AUTO_OPEN_WINDOW),
-                    [UPDATE_APPS]: isOn(UPDATE_APPS)
+                    [CHECK_APPS]: isOn(CHECK_APPS)
                 });
             })
             .catch((error: unknown) => {
