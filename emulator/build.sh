@@ -12,7 +12,7 @@ set -euo pipefail
 QEMU=11.2.0
 QEMU_SHA256=baae6eac4a6dbeffaff194e23f0fe7f72514480071bb2d0f0e9b70c3b4aaded5
 VIRGL=1.3.0
-VIRGL_SHA256=088040d130eaa0458a978fe7867fbfb1fcf1fdff52bf3b27a00658828bc4189f
+VIRGL_SHA256=62441bf5542431c93579beccf0e19012b4d9f244244b562911b06190bdc18e0a
 
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$1" "$2"
@@ -34,13 +34,16 @@ apply() { # carpeta, proyecto
 }
 
 get "https://download.qemu.org/qemu-$QEMU.tar.xz" "qemu-$QEMU.tar.xz" "$QEMU_SHA256"
-get "https://gitlab.freedesktop.org/virgl/virglrenderer/-/archive/$VIRGL/virglrenderer-$VIRGL.tar.bz2" \
-    "virglrenderer-$VIRGL.tar.bz2" "$VIRGL_SHA256"
+# De MSYS2: GitLab genera el suyo cada vez, y su SHA-256 cambia
+get "https://repo.msys2.org/mingw/sources/mingw-w64-virglrenderer-$VIRGL-1.src.tar.zst" \
+    "mingw-w64-virglrenderer-$VIRGL-1.src.tar.zst" "$VIRGL_SHA256"
 
 # ── virglrenderer: el OpenGL de Android, en la gráfica del PC ───────────────────────────────────────────────────────
 
 rm -rf "$work"/virglrenderer* "$work/qemu-$QEMU" "$work/build" "$work/emulator" "$prefix"
-tar -C "$work" -xf "$sources/virglrenderer-$VIRGL.tar.bz2" 2>/dev/null || true # sus enlaces simbólicos no hacen falta
+tar -xOf "$sources/mingw-w64-virglrenderer-$VIRGL-1.src.tar.zst" \
+    "mingw-w64-virglrenderer/virglrenderer-$VIRGL.tar.bz2" >"$work/virglrenderer.tar.bz2"
+tar -C "$work" -xf "$work/virglrenderer.tar.bz2" 2>/dev/null || true # sus enlaces simbólicos no hacen falta
 apply "$work/virglrenderer-$VIRGL" virglrenderer
 meson setup --prefix="$(cygpath -m "$prefix")" --buildtype=release --wrap-mode=nodownload \
     "$work/virglrenderer-build" "$work/virglrenderer-$VIRGL"
