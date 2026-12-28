@@ -13,6 +13,7 @@ mod region;
 pub mod routes;
 pub mod screen;
 
+use crate::i18n::tr;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -132,23 +133,20 @@ fn screen_port() -> Option<u16> {
 
 /// Opens an app of the library, starting Android if it is off. It returns at once: `status` says how it goes.
 pub fn launch(package: &str) -> anyhow::Result<()> {
-    anyhow::ensure!(
-        machine::installed(),
-        "Falta el Android de Wavyn en este PC."
-    );
+    anyhow::ensure!(machine::installed(), tr!("droid.desktop.android.missing"));
     let app = store::get(package)?;
     anyhow::ensure!(
         is_plain(&app.package),
-        "Esa aplicación tiene un nombre no válido."
+        tr!("droid.desktop.android.invalidName")
     );
     {
         let mut state = state();
         anyhow::ensure!(
             !matches!(state.phase, Phase::Starting | Phase::Stopping),
-            "Espera a que termine lo que está haciendo Android."
+            tr!("droid.desktop.android.busy")
         );
         state.phase = Phase::Starting;
-        state.step = "Abriendo la aplicación";
+        state.step = tr!("droid.desktop.step.opening");
         state.error = None;
     }
     tracing::info!("[Android] Se abre {}.", app.package);
@@ -183,11 +181,11 @@ async fn open(app: &App) -> anyhow::Result<()> {
 
     uninstall_removed(adb).await?;
     if installed_version(&app.package)?.as_ref() != Some(&app.sha256) {
-        step("Instalando la aplicación");
+        step(tr!("droid.desktop.step.installing"));
         install(adb, app).await?;
     }
 
-    step("Abriendo la aplicación");
+    step(tr!("droid.desktop.step.opening"));
     if let Some(previous) = previous.filter(|p| *p != app.package && is_plain(p)) {
         let _ = adb.shell(&format!("am force-stop {previous}")).await;
     }
@@ -208,9 +206,13 @@ async fn open(app: &App) -> anyhow::Result<()> {
         .last()
         .map(str::trim)
         .filter(|line| line.starts_with(&format!("{}/", app.package)) && is_plain(line))
-        .context("Esa aplicación no tiene nada que abrir.")?;
+        .context(tr!("droid.desktop.android.nothingToOpen"))?;
     let answer = adb.shell(&format!("am start -n '{activity}'")).await?;
-    anyhow::ensure!(!answer.contains("Error"), "No se puede abrir: {answer}");
+    anyhow::ensure!(
+        !answer.contains("Error"),
+        "{}",
+        tr!("droid.desktop.android.cantOpen", error = answer)
+    );
     Ok(())
 }
 
@@ -224,7 +226,7 @@ async fn start() -> anyhow::Result<Arc<Running>> {
         state().running = None;
     }
 
-    step("Preparando Android");
+    step(tr!("droid.desktop.step.preparing"));
     if machine::prepare().await? {
         db::with(|db| db.execute("DELETE FROM android_apps", []))?;
     }
@@ -240,9 +242,12 @@ async fn start() -> anyhow::Result<Arc<Running>> {
     {
         let mut state = state();
         // Turned off meanwhile
-        anyhow::ensure!(state.phase == Phase::Starting, "Se ha apagado.");
+        anyhow::ensure!(
+            state.phase == Phase::Starting,
+            tr!("droid.desktop.android.turnedOff")
+        );
         state.running = Some(running.clone());
-        state.step = "Iniciando Android";
+        state.step = tr!("droid.desktop.step.starting");
     }
 
     let ready = async {
@@ -336,12 +341,14 @@ async fn install(adb: &Adb, app: &App) -> anyhow::Result<()> {
         .iter()
         .map(|name| folder.join(name))
         .partition(|file| file.extension().is_some_and(|e| e == "obb"));
-    adb.install(&apks).await.context("No se puede instalar")?;
+    adb.install(&apks)
+        .await
+        .context(tr!("droid.desktop.android.cantInstall"))?;
     for file in data {
         let to = format!("/sdcard/Android/obb/{}/", app.package);
         adb.push(&file, &to)
             .await
-            .context("No se pueden copiar sus datos")?;
+            .context(tr!("droid.desktop.android.cantCopyData"))?;
     }
     db::with(|db| {
         db.execute(
@@ -408,7 +415,7 @@ fn ready() -> anyhow::Result<Arc<Running>> {
         .running
         .clone()
         .filter(|_| state.phase == Phase::Ready)
-        .context("Android está apagado.")
+        .context(tr!("droid.desktop.android.off"))
 }
 
 /// Changes the screen of an app, at once if it is the one that is open.
@@ -439,7 +446,7 @@ pub async fn stop() {
             return;
         };
         let was = std::mem::replace(&mut state.phase, Phase::Stopping);
-        state.step = "Apagando Android";
+        state.step = tr!("droid.desktop.step.stopping");
         (running, was)
     };
     let ordered = was != Phase::Starting && running.adb.shell("reboot -p").await.is_ok();

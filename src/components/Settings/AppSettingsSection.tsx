@@ -1,7 +1,9 @@
 // src/components/Settings/AppSettingsSection.tsx
 
+import { t } from "@wavyn/core/i18n";
 import { useEffect, useState } from "react";
 
+import LanguageSelect from "@wavyn/core/components/ui/LanguageSelect";
 import { useToast } from "@wavyn/core/toast/ToastContext";
 import { apiRequest } from "@wavyn/core/lib/api";
 
@@ -16,18 +18,30 @@ type AppSettings = Record<SettingKey, boolean>;
 const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
     {
         key: AUTO_START,
-        title: "Iniciar con Windows",
-        description: "Inicia automáticamente la aplicación cuando se inicia Windows."
+        get title() {
+            return t("droid.settings.autoStart");
+        },
+        get description() {
+            return t("droid.settings.autoStartDescription");
+        }
     },
     {
         key: AUTO_OPEN_WINDOW,
-        title: "Abrir la ventana al iniciar",
-        description: "Abre automáticamente la ventana de la aplicación al iniciar; si no, se queda en la bandeja."
+        get title() {
+            return t("droid.settings.openWindow");
+        },
+        get description() {
+            return t("droid.settings.openWindowDescription");
+        }
     },
     {
         key: CHECK_APPS,
-        title: "Buscar versiones nuevas de las aplicaciones",
-        description: "Cada 12 horas, de las que descargaste en APKMirror. Te avisa en la biblioteca."
+        get title() {
+            return t("droid.settings.checkApps");
+        },
+        get description() {
+            return t("droid.settings.checkAppsDescription");
+        }
     }
 ];
 
@@ -51,8 +65,8 @@ export default function AppSettingsSection() {
             })
             .catch((error: unknown) => {
                 toast.error({
-                    title: "No se pudieron cargar los ajustes",
-                    message: error instanceof Error ? error.message : "Error al cargar los ajustes."
+                    title: t("droid.settings.cantLoad"),
+                    message: error instanceof Error ? error.message : t("droid.settings.loadError")
                 });
             });
     }, [toast]);
@@ -65,8 +79,8 @@ export default function AppSettingsSection() {
             setSettings(current => current && { ...current, [key]: value });
         } catch (error) {
             toast.error({
-                title: "No se pudo guardar el ajuste",
-                message: error instanceof Error ? error.message : "Error al guardar el ajuste."
+                title: t("droid.settings.cantSave"),
+                message: error instanceof Error ? error.message : t("droid.settings.saveError")
             });
         } finally {
             setSaving(null);
@@ -76,8 +90,8 @@ export default function AppSettingsSection() {
     return (
         <section className="home-section">
             <div className="home-section__header">
-                <h2>Aplicación</h2>
-                <p>Se guardan en este equipo.</p>
+                <h2>{t("droid.settings.section")}</h2>
+                <p>{t("droid.settings.sectionDescription")}</p>
             </div>
 
             <ul className="app-settings">
@@ -107,6 +121,14 @@ export default function AppSettingsSection() {
                         </li>
                     );
                 })}
+
+                <li className="app-setting app-setting--select">
+                    <span className="app-setting__text">
+                        <strong>{t("language.label")}</strong>
+                        <small>{t("droid.settings.languageDescription")}</small>
+                    </span>
+                    <LanguageSelect />
+                </li>
             </ul>
         </section>
     );

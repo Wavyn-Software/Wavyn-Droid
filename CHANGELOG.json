@@ -3,12 +3,18 @@
     "version": "0.3.0",
     "type": "minor",
     "description": "# ✨ MINOR: Bump version to 0.3.0\n2 changes: new features\n\nChanges included in this version:\n\n✨ New Features:\n-  ejecutar las aplicaciones en un Android oculto y llevarlas a OBS\n-  biblioteca de aplicaciones, catálogo de F-Droid y perfiles de Android\n",
-    "date": "2026-12-28"
+    "date": "2026-12-28",
+    "translations": {
+      "en": "# ✨ MINOR: Bump version to 0.3.0\n2 changes: new features\n\nChanges included in this version:\n\n✨ New Features:\n-  run the apps in a hidden Android and take them to OBS\n-  app library, F-Droid catalog and Android profiles\n"
+    }
   },
   {
     "version": "0.2.0",
     "type": "minor",
     "description": "# ✨ MINOR: Bump version to 0.2.0\n1 changes: new features\n\nChanges included in this version:\n\n✨ New Features:\n-  base de la aplicación de escritorio\n",
-    "date": "2026-12-28"
+    "date": "2026-12-28",
+    "translations": {
+      "en": "# ✨ MINOR: Bump version to 0.2.0\n1 changes: new features\n\nChanges included in this version:\n\n✨ New Features:\n-  base of the desktop app\n"
+    }
   }
 ]

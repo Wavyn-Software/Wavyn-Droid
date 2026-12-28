@@ -1,6 +1,7 @@
 //! The blocker of advertising of the window: uBlock Origin Lite (GPL-3.0, https://github.com/uBlockOrigin/uBOL-home), as
 //! its authors publish it. It isn't in the installer: it is downloaded once, this version and no other.
 
+use crate::i18n::tr;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -55,7 +56,7 @@ async fn download(folder: &Path) -> anyhow::Result<()> {
         .await?;
     anyhow::ensure!(
         files::hex(&Sha256::digest(&data)) == SHA256,
-        "La descarga está dañada (no coincide su SHA-256)."
+        tr!("droid.desktop.adblock.damaged")
     );
     let folder = folder.to_path_buf();
     tokio::task::spawn_blocking(move || {
@@ -64,7 +65,7 @@ async fn download(folder: &Path) -> anyhow::Result<()> {
         std::fs::create_dir_all(&new)?;
         zip::ZipArchive::new(Cursor::new(data))?.extract(&new)?;
         if folder.exists() {
-            std::fs::remove_dir_all(&folder).context("Está en uso")?;
+            std::fs::remove_dir_all(&folder).context(tr!("droid.desktop.adblock.inUse"))?;
         }
         std::fs::rename(&new, &folder)?;
         tracing::info!("[Publicidad] Bloqueador {VERSION} descargado.");

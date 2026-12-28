@@ -109,6 +109,13 @@
     border-top: 1px solid $border-soft;
   }
 
+  &--select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
   .panel-switch {
     display: flex;
     align-items: center;

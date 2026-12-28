@@ -7,6 +7,7 @@ mod signature;
 mod table;
 mod xml;
 
+use crate::i18n::tr;
 use std::collections::BTreeSet;
 use std::fs::File;
 use std::io::{BufReader, Read};
@@ -67,7 +68,7 @@ struct Part {
 pub fn open_zip(path: &Path) -> anyhow::Result<Zip> {
     ZipArchive::new(BufReader::new(File::open(path)?)).map_err(|e| {
         tracing::warn!("[APK] {e}");
-        anyhow::anyhow!("El archivo no es un APK o está dañado.")
+        anyhow::anyhow!(tr!("droid.desktop.apk.notApk"))
     })
 }
 
@@ -114,15 +115,15 @@ impl Part {
         let mut zip = open_zip(path)?;
         let elements = read_entry(&mut zip, MANIFEST, MAX_MANIFEST)
             .and_then(|data| xml::elements(&data))
-            .context("No se puede leer el manifiesto del APK: está dañado o no es una aplicación de Android.")?;
+            .context(tr!("droid.desktop.apk.unreadableManifest"))?;
         let manifest = elements
             .iter()
             .find(|e| e.name == "manifest")
-            .context("El APK no tiene un manifiesto válido.")?;
+            .context(tr!("droid.desktop.apk.invalidManifest"))?;
         let package = manifest
             .plain("package")
             .filter(|name| is_package_name(name))
-            .context("El APK no tiene un nombre de paquete válido.")?
+            .context(tr!("droid.desktop.apk.invalidPackage"))?
             .to_string();
         let major = number(manifest.get(attr::VERSION_CODE_MAJOR)).unwrap_or(0);
         let minor = number(manifest.get(attr::VERSION_CODE)).unwrap_or(0);
@@ -130,8 +131,8 @@ impl Part {
             .plain("split")
             .filter(|s| !s.is_empty())
             .map(String::from);
-        let certificate = certificate(path, &mut zip)
-            .context("El APK no está firmado: Android no permite instalarlo.")?;
+        let certificate =
+            certificate(path, &mut zip).context(tr!("droid.desktop.apk.notSigned"))?;
         Ok(Self {
             package,
             version_code: (i64::from(major) << 32) | i64::from(minor),
@@ -279,14 +280,14 @@ pub fn read(paths: &[PathBuf]) -> anyhow::Result<(App, usize)> {
         .filter(|i| parts[*i].split.is_none())
         .collect();
     let [main] = mains[..] else {
-        anyhow::bail!("El archivo no tiene una única aplicación.");
+        anyhow::bail!(tr!("droid.desktop.apk.notOneApp"));
     };
     for part in &parts {
         anyhow::ensure!(
             part.package == parts[main].package
                 && part.version_code == parts[main].version_code
                 && part.certificate == parts[main].certificate,
-            "Las partes del archivo no son de la misma aplicación y versión."
+            tr!("droid.desktop.apk.differentParts")
         );
     }
 
@@ -308,7 +309,7 @@ pub fn read(paths: &[PathBuf]) -> anyhow::Result<(App, usize)> {
 
     let base = parts.swap_remove(main);
     let find = |name: &str| base.elements.iter().find(|e| e.name == name);
-    let manifest = find("manifest").context("El APK no tiene un manifiesto válido.")?;
+    let manifest = find("manifest").context(tr!("droid.desktop.apk.invalidManifest"))?;
     let application = find("application");
     let sdk = find("uses-sdk");
     let mut permissions: Vec<String> = base

@@ -1,5 +1,6 @@
 //! Adding an app to the library from a file: an APK, or one with several inside (APKS, XAPK, APKM).
 
+use crate::i18n::tr;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -67,15 +68,18 @@ impl Drop for Incoming {
 fn check_update(current: &App, new: &apk::App) -> anyhow::Result<()> {
     anyhow::ensure!(
         current.certificate == new.certificate,
-        "«{}» ya está en la biblioteca con la firma de otro desarrollador. Para usar esta, desinstala antes la que tienes.",
-        current.name
+        "{}",
+        tr!("droid.desktop.library.otherDeveloper", name = current.name)
     );
     anyhow::ensure!(
         new.version_code >= current.version_code,
-        "Ya tienes una versión más nueva de «{}» ({}). Para volver a la {}, desinstala antes la que tienes.",
-        current.name,
-        current.version_name,
-        new.version_name
+        "{}",
+        tr!(
+            "droid.desktop.library.newerInstalled",
+            name = current.name,
+            current = current.version_name,
+            version = new.version_name
+        )
     );
     Ok(())
 }
@@ -121,16 +125,13 @@ fn extract(received: &Path, to: &Path) -> anyhow::Result<(Vec<PathBuf>, Vec<Stri
     {
         anyhow::ensure!(
             parts.len() < MAX_PARTS,
-            "El archivo tiene demasiadas partes."
+            tr!("droid.desktop.library.tooManyParts")
         );
         let path = to.join(format!("part-{}.apk", parts.len()));
         copy_entry(&mut zip, name, &path, &mut left)?;
         parts.push(path);
     }
-    anyhow::ensure!(
-        !parts.is_empty(),
-        "El archivo no tiene ninguna aplicación de Android."
-    );
+    anyhow::ensure!(!parts.is_empty(), tr!("droid.desktop.library.noApp"));
     let extra = names
         .into_iter()
         .filter(|n| n.to_ascii_lowercase().ends_with(".obb"))
@@ -144,11 +145,13 @@ fn copy_entry<R: Read + std::io::Seek>(
     to: &Path,
     left: &mut u64,
 ) -> anyhow::Result<()> {
-    let entry = zip.by_name(name).context("El archivo está dañado.")?;
+    let entry = zip
+        .by_name(name)
+        .context(tr!("droid.desktop.library.damaged"))?;
     let mut file = File::create(to)?;
     let copied = std::io::copy(&mut entry.take(*left + 1), &mut file)
-        .context("No se puede extraer el archivo: está dañado o falta espacio.")?;
-    anyhow::ensure!(copied <= *left, "No hay espacio para extraer el archivo.");
+        .context(tr!("droid.desktop.library.cantExtract"))?;
+    anyhow::ensure!(copied <= *left, tr!("droid.desktop.library.noSpace"));
     *left -= copied;
     file.flush()?;
     Ok(())
@@ -238,7 +241,7 @@ pub fn import(incoming: &Incoming, source: &str) -> anyhow::Result<(App, Outcome
     let target = home.join(&folder);
     fs::create_dir_all(&home)?;
     let _ = fs::remove_dir_all(&target);
-    fs::rename(&stage, &target).context("No se puede guardar la aplicación.")?;
+    fs::rename(&stage, &target).context(tr!("droid.desktop.library.cantSave"))?;
     let now = db::now_ms();
     let app = App {
         google: Google::of(new.google),

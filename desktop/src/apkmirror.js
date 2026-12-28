@@ -3,6 +3,8 @@
 (() => {
     if (window.top !== window || !/(^|\.)apkmirror\.com$/.test(location.hostname)) return;
 
+    /** In the language of the app (window.rs). */
+    const TEXTS = __TEXTS__;
     /** The Android of the app: x86_64, version 17. */
     const ANDROID = 17;
     const FOLLOW = "wavyn-download";
@@ -60,7 +62,7 @@
         if (release) {
             const rows = [...document.querySelectorAll(".variants-table .table-row")];
 
-            return rows.length > 0 ? { link: bestVariant(rows), none: "Sin versión para PC (solo ARM)" } : null;
+            return rows.length > 0 ? { link: bestVariant(rows), none: TEXTS.none } : null;
         }
 
         const releases = [...document.querySelectorAll("a.fontBlack[href*='-release/']")];
@@ -90,7 +92,7 @@
         button.type = "button";
         button.id = "__wavyn-download";
         button.disabled = !found.link;
-        button.append(icon(found.link ? DOWNLOAD : NONE), found.link ? (following ? "Descargando..." : "Descargar para Wavyn") : found.none);
+        button.append(icon(found.link ? DOWNLOAD : NONE), found.link ? (following ? TEXTS.downloading : TEXTS.download) : found.none);
         Object.assign(button.style, {
             display: "flex", alignItems: "center", gap: "10px", position: "fixed", right: "24px", bottom: "24px", zIndex: "2147483646", padding: "14px 22px",
             border: "0", borderRadius: "10px", background: found.link ? "#3b82f6" : "#3f3f46", color: "#fff",

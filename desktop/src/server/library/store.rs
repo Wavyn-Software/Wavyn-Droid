@@ -1,5 +1,6 @@
 //! The apps of the library and their history, in the database.
 
+use crate::i18n::tr;
 use std::path::PathBuf;
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -174,7 +175,7 @@ pub fn find(package: &str) -> rusqlite::Result<Option<App>> {
 }
 
 pub fn get(package: &str) -> anyhow::Result<App> {
-    find(package)?.ok_or_else(|| anyhow::anyhow!("Esa aplicación no está en la biblioteca."))
+    find(package)?.ok_or_else(|| anyhow::anyhow!(tr!("droid.desktop.library.notFound")))
 }
 
 /// Adds an app or changes its version, keeping when it was added.

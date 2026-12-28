@@ -1,5 +1,6 @@
 //! The API of the library (/api/library).
 
+use crate::i18n::tr;
 use axum::Router;
 use axum::body::Body;
 use axum::extract::{Path, Query};
@@ -62,7 +63,7 @@ async fn add(Query(file): Query<FileName>, body: Body) -> Response {
         while let Some(chunk) = stream.next().await {
             let chunk = chunk?;
             size += chunk.len() as u64;
-            anyhow::ensure!(size <= MAX_UPLOAD, "El archivo es demasiado grande.");
+            anyhow::ensure!(size <= MAX_UPLOAD, tr!("droid.desktop.library.tooBig"));
             target.write_all(&chunk).await?;
         }
         target.flush().await?;

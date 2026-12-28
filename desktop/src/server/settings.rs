@@ -13,6 +13,8 @@ const DEFAULTS: &[(&str, &str)] = &[
 ];
 
 pub const AUTO_START: &str = "application.auto_start";
+/// The language, for the page: the one that counts is the one of the registry (i18n.rs).
+pub const LANGUAGE: &str = "application.language";
 pub const AUTO_OPEN_BROWSER: &str = "application.auto_open_browser";
 /// Looking for new versions of the apps of the library on its own.
 pub const CHECK_APPS: &str = "library.check_updates";
@@ -78,4 +80,11 @@ pub fn set(key: &str, value: &str) -> rusqlite::Result<()> {
         .execute(params![key, value, db::now_ms()])?;
         Ok(())
     })
+}
+
+/// As `set`: if it can't be saved, it only goes to the log.
+pub fn set_logged(key: &str, value: &str) {
+    if let Err(e) = set(key, value) {
+        tracing::error!("[Settings] {e}");
+    }
 }

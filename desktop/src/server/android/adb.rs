@@ -1,5 +1,6 @@
 //! Orders to Android with adb, through a server of its own: the one of the user, if there is one, is not touched.
 
+use crate::i18n::tr;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -41,7 +42,7 @@ impl Adb {
             .output();
         let output = tokio::time::timeout(limit, output)
             .await
-            .map_err(|_| anyhow::anyhow!("Android no responde."))??;
+            .map_err(|_| anyhow::anyhow!(tr!("droid.desktop.android.notResponding")))??;
         let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
         if !output.status.success() {
             let error = String::from_utf8_lossy(&output.stderr);
@@ -69,7 +70,8 @@ impl Adb {
             machine.check().await?;
             anyhow::ensure!(
                 started.elapsed() < limit,
-                "Android tarda demasiado en iniciarse. {last}"
+                "{} {last}",
+                tr!("droid.desktop.android.tooSlow")
             );
             let _ = self.quick(&["connect", &self.device]).await;
             match self.quick(&["shell", "getprop sys.boot_completed"]).await {

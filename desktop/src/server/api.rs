@@ -1,5 +1,6 @@
 //! The API of the app (/api, in the router of web.rs): the settings and the updates.
 
+use crate::i18n::tr;
 use std::time::Duration;
 
 use axum::Router;
@@ -38,7 +39,7 @@ async fn same_origin(request: axum::extract::Request, next: axum::middleware::Ne
     if !is_own_page(request.headers()) {
         return reply(
             StatusCode::FORBIDDEN,
-            json!({ "error": "Petición no permitida." }),
+            json!({ "error": tr!("droid.desktop.api.requestNotAllowed") }),
         );
     }
     next.run(request).await
@@ -135,7 +136,7 @@ async fn backend_json(url: &str) -> Result<Value, Response> {
     if !response.status().is_success() {
         return Err(reply(
             status_code(code),
-            json!({ "error": format!("Backend respondió con HTTP {code}") }),
+            json!({ "error": tr!("desktop.api.theBackendAnsweredWithHttp", code = code) }),
         ));
     }
     response.json::<Value>().await.map_err(|e| failure(&e))
@@ -161,7 +162,7 @@ async fn changelog_of(url: String) -> Response {
     match backend_json(&url).await {
         Ok(Value::Null) | Ok(Value::Bool(false)) => reply(
             StatusCode::BAD_GATEWAY,
-            json!({ "error": "El backend no devolvió un changelog válido." }),
+            json!({ "error": tr!("desktop.api.theBackendDidntReturnAValidChangelog") }),
         ),
         Ok(data) => json_ok(data),
         Err(response) => response,
@@ -178,7 +179,7 @@ async fn update_version() -> Response {
             Some(version) => json_ok(json!({ "version": version })),
             None => reply(
                 StatusCode::BAD_GATEWAY,
-                json!({ "error": "El backend no devolvió una versión válida." }),
+                json!({ "error": tr!("desktop.api.theBackendDidntReturnAValidVersion") }),
             ),
         },
         Err(response) => response,
@@ -226,12 +227,23 @@ async fn settings_put(body: Bytes) -> Response {
     let body = body_json(&body).unwrap_or_default();
     let key = string_or(body.get("key"), "undefined");
     let value = string_or(body.get("value"), "null");
+    if key == settings::LANGUAGE && !crate::i18n::change(&value) {
+        return reply(
+            StatusCode::BAD_REQUEST,
+            json!({ "error": tr!("desktop.api.thatLanguageIsNotAvailable") }),
+        );
+    }
     if let Err(e) = settings::set(&key, &value) {
         tracing::error!("[Settings] {e}");
         return reply(
             StatusCode::INTERNAL_SERVER_ERROR,
             json!({ "error": "Internal server error" }),
         );
+    }
+    if key == settings::LANGUAGE
+        && let Some(host) = host()
+    {
+        host.language_changed();
     }
     if key == settings::AUTO_START
         && let Some(host) = host()

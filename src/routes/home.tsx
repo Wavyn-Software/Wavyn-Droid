@@ -1,5 +1,6 @@
 // src/routes/home.tsx
 
+import { getLocale, t } from "@wavyn/core/i18n";
 import { FolderPlus, Info, LayoutGrid, PackageOpen, Play, Power, RefreshCw, Search, Settings, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -27,13 +28,28 @@ const FILES = ".apk,.apks,.xapk,.apkm";
 type Sort = "name" | "updated" | "imported";
 
 const SORTS: { value: Sort; label: string }[] = [
-    { value: "name", label: "Por nombre" },
-    { value: "updated", label: "Últimas actualizadas" },
-    { value: "imported", label: "Últimas añadidas" }
+    {
+        value: "name",
+        get label() {
+            return t("droid.home.sortName");
+        }
+    },
+    {
+        value: "updated",
+        get label() {
+            return t("droid.home.sortUpdated");
+        }
+    },
+    {
+        value: "imported",
+        get label() {
+            return t("droid.home.sortImported");
+        }
+    }
 ];
 
 const COMPARE: Record<Sort, (a: LibraryApp, b: LibraryApp) => number> = {
-    name: (a, b) => a.name.localeCompare(b.name, "es"),
+    name: (a, b) => a.name.localeCompare(b.name, getLocale()),
     updated: (a, b) => b.updated_at - a.updated_at,
     imported: (a, b) => b.imported_at - a.imported_at
 };
@@ -59,7 +75,7 @@ export default function HomePage() {
     useEffect(() => {
         if (!added) return;
 
-        toast.success({ title: "En tu biblioteca", message: `${added.name} ${added.version_name}` });
+        toast.success({ title: t("droid.home.added"), message: `${added.name} ${added.version_name}` });
         setParams({}, { replace: true });
     }, [added, setParams, toast]);
 
@@ -75,7 +91,7 @@ export default function HomePage() {
         try {
             await LibraryService.checkUpdates();
         } catch (checkError) {
-            toast.error({ title: "No se pudieron buscar actualizaciones", message: errorMessage(checkError) });
+            toast.error({ title: t("droid.home.cantCheckUpdates"), message: errorMessage(checkError) });
         } finally {
             setChecking(false);
             await reload();
@@ -87,9 +103,9 @@ export default function HomePage() {
 
         try {
             await LibraryService.remove(app.package);
-            toast.success({ title: "Desinstalada", message: app.name });
+            toast.success({ title: t("droid.home.uninstalled"), message: app.name });
         } catch (removeError) {
-            toast.error({ title: "No se pudo desinstalar", message: errorMessage(removeError) });
+            toast.error({ title: t("droid.home.cantUninstall"), message: errorMessage(removeError) });
         } finally {
             setBusy(false);
             setRemoving(null);
@@ -98,9 +114,7 @@ export default function HomePage() {
     }
 
     const query = searchText(search.trim());
-    const shown = (apps ?? [])
-        .filter(app => searchText(`${app.name} ${app.package}`).includes(query))
-        .sort(COMPARE[sort]);
+    const shown = (apps ?? []).filter(app => searchText(`${app.name} ${app.package}`).includes(query)).sort(COMPARE[sort]);
     const current = apps?.find(app => app.package === selected);
 
     return (
@@ -114,7 +128,7 @@ export default function HomePage() {
 
                     <div>
                         <h1>Wavyn - Droid</h1>
-                        <p>Tus aplicaciones de Android.</p>
+                        <p>{t("droid.home.subtitle")}</p>
                     </div>
                 </div>
 
@@ -122,7 +136,7 @@ export default function HomePage() {
                     <Link
                         to="/update"
                         className="home-header__version"
-                        title="Buscar actualizaciones"
+                        title={t("droid.home.checkUpdates")}
                     >
                         v{APP_VERSION}
                     </Link>
@@ -132,7 +146,7 @@ export default function HomePage() {
                         className="panel-button"
                     >
                         <Settings size={14} />
-                        Ajustes
+                        {t("droid.settings.title")}
                     </Link>
 
                     <Link
@@ -140,7 +154,7 @@ export default function HomePage() {
                         className="panel-button"
                     >
                         <LayoutGrid size={14} />
-                        Catálogo
+                        {t("droid.catalog.title")}
                     </Link>
 
                     <button
@@ -150,7 +164,7 @@ export default function HomePage() {
                         onClick={() => inputRef.current?.click()}
                     >
                         <FolderPlus size={14} />
-                        Añadir APK
+                        {t("droid.home.addApk")}
                     </button>
 
                     <input
@@ -170,23 +184,27 @@ export default function HomePage() {
 
             {android?.package && (android.phase === "ready" || android.phase === "starting") && (
                 <div className="android-running">
-                    <span>{android.phase === "ready" ? `${android.name ?? android.package} está abierta.` : `${android.step}...`}</span>
+                    <span>
+                        {android.phase === "ready"
+                            ? t("droid.home.running", { name: android.name ?? android.package })
+                            : `${android.step}...`}
+                    </span>
 
                     <Link
                         to={runPath(android.package)}
                         className="panel-button"
                     >
                         <Play size={14} />
-                        Ver
+                        {t("droid.home.view")}
                     </Link>
 
                     <button
                         type="button"
                         className="panel-button panel-button--danger"
-                        onClick={() => void run("No se pudo apagar", AndroidService.stop)}
+                        onClick={() => void run(t("droid.android.cantStop"), AndroidService.stop)}
                     >
                         <Power size={14} />
-                        Apagar
+                        {t("droid.android.stop")}
                     </button>
                 </div>
             )}
@@ -194,11 +212,13 @@ export default function HomePage() {
             {importing && (
                 <div className="library-import">
                     <span>
-                        {importing.progress < 1 ? "Copiando" : "Leyendo"} {importing.name}...
+                        {importing.progress < 1
+                            ? t("droid.home.copying", { name: importing.name })
+                            : t("droid.home.reading", { name: importing.name })}
                     </span>
 
                     <ProgressBar
-                        label={`Añadiendo ${importing.name}`}
+                        label={t("droid.home.adding", { name: importing.name })}
                         value={importing.progress < 1 ? importing.progress : undefined}
                     />
                 </div>
@@ -216,8 +236,8 @@ export default function HomePage() {
                     onClick={() => inputRef.current?.click()}
                 >
                     <PackageOpen size={32} />
-                    <strong>Arrastra aquí un APK</strong>
-                    <span>o pulsa para elegirlo. También valen los APKS, XAPK y APKM. En el catálogo tienes las de APKMirror.</span>
+                    <strong>{t("droid.home.emptyTitle")}</strong>
+                    <span>{t("droid.home.emptyText")}</span>
                 </button>
             )}
 
@@ -230,13 +250,13 @@ export default function HomePage() {
                             <input
                                 type="search"
                                 value={search}
-                                placeholder="Buscar en la biblioteca"
+                                placeholder={t("droid.home.search")}
                                 onChange={({ target }) => setSearch(target.value)}
                             />
                         </label>
 
                         <Select
-                            label="Orden"
+                            label={t("droid.home.sort")}
                             size="sm"
                             value={sort}
                             options={SORTS}
@@ -250,11 +270,11 @@ export default function HomePage() {
                             onClick={() => void checkUpdates()}
                         >
                             <RefreshCw size={14} />
-                            {checking ? "Buscando..." : "Buscar actualizaciones"}
+                            {checking ? t("droid.home.checking") : t("droid.home.checkUpdates")}
                         </button>
                     </div>
 
-                    {shown.length === 0 && <p className="empty-text">Ninguna aplicación coincide.</p>}
+                    {shown.length === 0 && <p className="empty-text">{t("droid.home.noMatches")}</p>}
 
                     <ul className="app-grid">
                         {shown.map(app => (
@@ -265,7 +285,7 @@ export default function HomePage() {
                                 <Link
                                     to={runPath(app.package)}
                                     className="app-card"
-                                    title={`Abrir ${app.name}`}
+                                    title={t("droid.home.open", { name: app.name })}
                                 >
                                     <AppIcon sources={app.icon ? [LibraryService.icon(app)] : []} />
 
@@ -284,7 +304,7 @@ export default function HomePage() {
                                         onClick={() => setSelected(app.package)}
                                     >
                                         <Info size={12} />
-                                        Detalles
+                                        {t("droid.home.details")}
                                     </button>
 
                                     <button
@@ -293,7 +313,7 @@ export default function HomePage() {
                                         onClick={() => setRemoving(app)}
                                     >
                                         <Trash2 size={12} />
-                                        Desinstalar
+                                        {t("droid.home.uninstall")}
                                     </button>
                                 </div>
                             </li>
@@ -315,10 +335,10 @@ export default function HomePage() {
 
             <ConfirmModal
                 open={removing !== null}
-                title={`¿Desinstalar ${removing?.name ?? ""}?`}
-                message="Se borran la aplicación y todos sus datos, también la sesión iniciada en ella."
-                confirmText="Desinstalar"
-                loadingText="Desinstalando..."
+                title={t("droid.home.uninstallQuestion", { name: removing?.name ?? "" })}
+                message={t("droid.home.uninstallMessage")}
+                confirmText={t("droid.home.uninstall")}
+                loadingText={t("droid.home.uninstalling")}
                 loading={busy}
                 onConfirm={() => removing && void uninstall(removing)}
                 onCancel={() => setRemoving(null)}
@@ -327,7 +347,7 @@ export default function HomePage() {
             {over && !importing && (
                 <div className="library-drop">
                     <PackageOpen size={40} />
-                    <strong>Suelta para añadirlo a la biblioteca</strong>
+                    <strong>{t("droid.home.drop")}</strong>
                 </div>
             )}
         </main>

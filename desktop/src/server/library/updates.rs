@@ -1,6 +1,7 @@
 //! The new versions of the apps downloaded from APKMirror. It publishes a feed (RSS) of each app with its versions: the
 //! app only reads that, and the user downloads the new one from its page, as the first time.
 
+use crate::i18n::tr;
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -171,7 +172,7 @@ pub async fn check() -> anyhow::Result<()> {
         }
     }
     failed.map_or(Ok(()), |e| {
-        Err(e.context("APKMirror no responde para alguna aplicación"))
+        Err(e.context(tr!("droid.desktop.library.storeNotResponding")))
     })
 }
 

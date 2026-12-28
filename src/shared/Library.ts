@@ -1,8 +1,10 @@
 // src/shared/Library.ts
 
+import { t } from "@wavyn/core/i18n";
+
 export type AppSource = "file" | "apkmirror";
 
-export const APP_SOURCES: Record<AppSource, string> = { file: "Archivo", apkmirror: "APKMirror" };
+export const sourceName = (source: AppSource) => (source === "file" ? t("droid.app.sourceFile") : "APKMirror");
 
 /** Una aplicación de la biblioteca (desktop/src/server/library/store.rs). */
 export interface LibraryApp {
@@ -47,9 +49,9 @@ export interface ImportResult {
 
 /** Lo que puede hacer que no funcione en un Android libre de 64 bits (x86_64), sin nada de Google. */
 export function compatibilityWarning({ architectures, google }: LibraryApp) {
-    if (architectures.length > 0 && !architectures.includes("x86_64")) return "Solo tiene código para móviles (ARM): no funcionará en un PC.";
-    if (google === "store") return "Usa compras o licencias de Google Play: puede que no funcione.";
-    if (google === "services") return "Usa servicios de Google: puede que algo no funcione.";
+    if (architectures.length > 0 && !architectures.includes("x86_64")) return t("droid.app.warningArm");
+    if (google === "store") return t("droid.app.warningStore");
+    if (google === "services") return t("droid.app.warningServices");
 
     return null;
 }

@@ -1,5 +1,6 @@
 // src/components/Library/AppModal.tsx
 
+import { t } from "@wavyn/core/i18n";
 import { Download, Play, Search, Trash2, TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -10,10 +11,10 @@ import AppIcon from "@/components/Library/AppIcon";
 import { dateTime, fileSize } from "@/lib/format";
 import LibraryService from "@/services/LibraryService";
 import { runPath } from "@/shared/Android";
-import { APP_SOURCES, type AppEvent, compatibilityWarning, type ListedApp } from "@/shared/Library";
+import { sourceName, type AppEvent, compatibilityWarning, type ListedApp } from "@/shared/Library";
 import { storePage } from "@/shared/Store";
 
-const EVENTS: Record<AppEvent["event"], string> = { imported: "Añadida", updated: "Actualizada" };
+const eventName = (event: AppEvent["event"]) => (event === "imported" ? t("droid.app.imported") : t("droid.app.updated"));
 
 interface Props {
     app: ListedApp;
@@ -67,7 +68,7 @@ export default function AppModal({ app, onUninstall, onClose }: Readonly<Props>)
                         className="panel-button panel-button--primary"
                     >
                         <Play size={14} />
-                        Ejecutar
+                        {t("droid.android.run")}
                     </Link>
 
                     {app.update && (
@@ -76,7 +77,7 @@ export default function AppModal({ app, onUninstall, onClose }: Readonly<Props>)
                             href={app.update.url}
                         >
                             <Download size={14} />
-                            Actualizar a la {app.update.version_name}
+                            {t("droid.app.updateTo", { version: app.update.version_name })}
                         </a>
                     )}
 
@@ -84,10 +85,10 @@ export default function AppModal({ app, onUninstall, onClose }: Readonly<Props>)
                         <a
                             className="panel-button"
                             href={storePage(app.package)}
-                            title="Buscarla en la tienda"
+                            title={t("droid.app.searchStoreTitle")}
                         >
                             <Search size={14} />
-                            Ver en APKMirror
+                            {t("droid.app.viewStore")}
                         </a>
                     )}
 
@@ -97,7 +98,7 @@ export default function AppModal({ app, onUninstall, onClose }: Readonly<Props>)
                         onClick={onUninstall}
                     >
                         <Trash2 size={14} />
-                        Desinstalar
+                        {t("droid.home.uninstall")}
                     </button>
                 </header>
 
@@ -109,26 +110,28 @@ export default function AppModal({ app, onUninstall, onClose }: Readonly<Props>)
                 )}
 
                 <details className="app-modal__list">
-                    <summary>Detalles técnicos</summary>
+                    <summary>{t("droid.app.technical")}</summary>
 
                     <dl className="app-modal__details">
-                        <Detail label="Origen">{APP_SOURCES[app.source]}</Detail>
-                        <Detail label="Tamaño">{fileSize(app.size)}</Detail>
-                        <Detail label="Código de versión">{app.version_code}</Detail>
-                        <Detail label="Android mínimo">API {app.min_sdk}</Detail>
-                        <Detail label="Pensada para">API {app.target_sdk}</Detail>
-                        <Detail label="Arquitecturas">{app.architectures.join(", ") || "Cualquiera"}</Detail>
-                        <Detail label="Certificado (SHA-256)">
+                        <Detail label={t("droid.app.source")}>{sourceName(app.source)}</Detail>
+                        <Detail label={t("droid.app.size")}>{fileSize(app.size)}</Detail>
+                        <Detail label={t("droid.app.versionCode")}>{app.version_code}</Detail>
+                        <Detail label={t("droid.app.minSdk")}>API {app.min_sdk}</Detail>
+                        <Detail label={t("droid.app.targetSdk")}>API {app.target_sdk}</Detail>
+                        <Detail label={t("droid.app.architectures")}>{app.architectures.join(", ") || t("droid.app.any")}</Detail>
+                        <Detail label={t("droid.app.certificate")}>
                             <code>{app.certificate}</code>
                         </Detail>
-                        <Detail label="Archivo (SHA-256)">
+                        <Detail label={t("droid.app.file")}>
                             <code>{app.sha256}</code>
                         </Detail>
                     </dl>
                 </details>
 
                 <details className="app-modal__list">
-                    <summary>Permisos ({app.permissions.length})</summary>
+                    <summary>
+                        {t("droid.app.permissions")} ({app.permissions.length})
+                    </summary>
 
                     <ul>
                         {app.permissions.map(permission => (
@@ -140,12 +143,13 @@ export default function AppModal({ app, onUninstall, onClose }: Readonly<Props>)
                 </details>
 
                 <details className="app-modal__list">
-                    <summary>Historial</summary>
+                    <summary>{t("droid.app.history")}</summary>
 
                     <ul>
                         {history.map(event => (
                             <li key={`${event.at}-${event.version_code}`}>
-                                {dateTime(event.at)} · {EVENTS[event.event]} · {event.version_name} · {APP_SOURCES[event.source]}
+                                {dateTime(event.at)} · {eventName(event.event)} · {event.version_name} ·{" "}
+                                {sourceName(event.source)}
                             </li>
                         ))}
                     </ul>

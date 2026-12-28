@@ -1,5 +1,6 @@
 // src/routes/run.tsx
 
+import { t } from "@wavyn/core/i18n";
 import { House, MonitorPlay, PanelRight } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 
@@ -18,9 +19,9 @@ export default function RunPage() {
     async function copy(path: string, message: string) {
         try {
             await navigator.clipboard.writeText(`${window.location.origin}${path}`);
-            toast.success({ title: "Enlace copiado", message });
+            toast.success({ title: t("droid.run.copied"), message });
         } catch (error) {
-            toast.error({ title: "No se pudo copiar", message: errorMessage(error) });
+            toast.error({ title: t("droid.run.cantCopy"), message: errorMessage(error) });
         }
     }
 
@@ -36,27 +37,27 @@ export default function RunPage() {
                     className="panel-button"
                 >
                     <House size={14} />
-                    Inicio
+                    {t("droid.run.home")}
                 </Link>
 
                 <button
                     type="button"
                     className="panel-button"
-                    title="Solo la imagen, para una fuente de navegador de OBS"
-                    onClick={() => void copy(overlayPath(packageName), "Pégalo en una fuente de navegador de OBS.")}
+                    title={t("droid.run.overlayTitle")}
+                    onClick={() => void copy(overlayPath(packageName), t("droid.run.overlayCopied"))}
                 >
                     <MonitorPlay size={14} />
-                    Copiar overlay
+                    {t("droid.run.copyOverlay")}
                 </button>
 
                 <button
                     type="button"
                     className="panel-button"
-                    title="Con los controles, para un panel de OBS"
-                    onClick={() => void copy(panelPath(packageName), "Pégalo en Paneles > Paneles de navegador personalizados.")}
+                    title={t("droid.run.panelTitle")}
+                    onClick={() => void copy(panelPath(packageName), t("droid.run.panelCopied"))}
                 >
                     <PanelRight size={14} />
-                    Copiar panel
+                    {t("droid.run.copyPanel")}
                 </button>
             </AndroidPlayer>
         </main>

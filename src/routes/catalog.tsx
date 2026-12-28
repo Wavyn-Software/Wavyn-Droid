@@ -1,5 +1,6 @@
 // src/routes/catalog.tsx
 
+import { t } from "@wavyn/core/i18n";
 import { Search } from "lucide-react";
 import { useState } from "react";
 
@@ -8,7 +9,7 @@ import PageHeader from "@wavyn/core/components/Layout/PageHeader";
 import type { Route } from "./+types/catalog";
 import { storePage } from "@/shared/Store";
 
-export const meta: Route.MetaFunction = () => [{ title: "Catálogo · Wavyn - Droid" }];
+export const meta: Route.MetaFunction = () => [{ title: `${t("droid.catalog.title")} · Wavyn - Droid` }];
 
 /** Buscar aplicaciones en APKMirror, que se abre en esta misma ventana. */
 export default function CatalogPage() {
@@ -17,8 +18,8 @@ export default function CatalogPage() {
     return (
         <main className="home">
             <PageHeader
-                title="Catálogo"
-                subtitle="Busca una aplicación en APKMirror y pulsa «Descargar para Wavyn»."
+                title={t("droid.catalog.title")}
+                subtitle={t("droid.catalog.subtitle")}
             />
 
             <form
@@ -34,7 +35,7 @@ export default function CatalogPage() {
                     <input
                         type="search"
                         value={text}
-                        placeholder="Nombre de la aplicación o su enlace"
+                        placeholder={t("droid.catalog.placeholder")}
                         autoFocus
                         onChange={({ target }) => setText(target.value)}
                     />
@@ -45,11 +46,11 @@ export default function CatalogPage() {
                     className="panel-button panel-button--primary"
                 >
                     <Search size={14} />
-                    {text.trim() ? "Buscar" : "Abrir APKMirror"}
+                    {text.trim() ? t("droid.catalog.search") : t("droid.catalog.openStore")}
                 </button>
             </form>
 
-            <p className="empty-text">Al terminar la descarga vuelves solo a tu biblioteca.</p>
+            <p className="empty-text">{t("droid.catalog.note")}</p>
         </main>
     );
 }

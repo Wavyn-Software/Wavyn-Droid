@@ -23,6 +23,7 @@ use wry::{
 
 use crate::adblock;
 use crate::downloads::{self, OnDownloaded};
+use crate::i18n::tr;
 use crate::server::library::apkmirror;
 use crate::winsys;
 
@@ -433,7 +434,17 @@ impl AppWindow {
         let opener = page_ref.clone();
         let mut builder = webview_builder(&mut self.context, url)
             .with_initialization_script(NAVIGATION_SCRIPT)
-            .with_initialization_script(APKMIRROR_SCRIPT)
+            .with_initialization_script(
+                APKMIRROR_SCRIPT.replace(
+                    "__TEXTS__",
+                    &serde_json::json!({
+                        "none": tr!("droid.desktop.store.none"),
+                        "download": tr!("droid.desktop.store.download"),
+                        "downloading": tr!("droid.desktop.store.downloading"),
+                    })
+                    .to_string(),
+                ),
+            )
             // The store stays in the window, where its downloads go to the library. What it opens of other webs is
             // advertising
             .with_new_window_req_handler(move |url, _| {
@@ -483,7 +494,7 @@ impl AppWindow {
         });
         let (home, settings) = (self.home.clone(), self.toolbar.clone());
         let toolbar = new_webview(&mut self.context)
-            .with_html(TOOLBAR_PAGE.replace("__CONFIG__", &config.to_string()))
+            .with_html(crate::i18n::page(TOOLBAR_PAGE).replace("__CONFIG__", &config.to_string()))
             .with_ipc_handler(move |request| {
                 let (Some(page), Some(toolbar)) = (page_ref.upgrade(), toolbar_ref.upgrade())
                 else {

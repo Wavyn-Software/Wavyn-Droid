@@ -1,5 +1,6 @@
 // src/services/LibraryService.ts
 
+import { t } from "@wavyn/core/i18n";
 import { apiRequest } from "@wavyn/core/lib/api";
 
 import type { AppEvent, ImportResult, LibraryApp, ListedApp } from "@/shared/Library";
@@ -14,13 +15,13 @@ function importFile(file: File, onProgress: (fraction: number) => void) {
         request.open("POST", `/api/library/import?name=${encodeURIComponent(file.name)}`);
         request.responseType = "json";
         request.upload.onprogress = ({ loaded, total }) => onProgress(total ? loaded / total : 0);
-        request.onerror = () => reject(new Error("Se ha cortado la conexión con la aplicación."));
+        request.onerror = () => reject(new Error(t("droid.library.disconnected")));
         request.onload = () => {
             if (request.status === 200) resolve(request.response as ImportResult);
             else {
                 const body = request.response as { error?: string } | null;
 
-                reject(new Error(body?.error ?? `La petición ha fallado (HTTP ${request.status}).`));
+                reject(new Error(body?.error ?? t("droid.library.requestFailed", { status: request.status })));
             }
         };
         request.send(file);

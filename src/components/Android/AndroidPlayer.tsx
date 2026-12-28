@@ -1,5 +1,6 @@
 // src/components/Android/AndroidPlayer.tsx
 
+import { t } from "@wavyn/core/i18n";
 import { ArrowLeft, Play, Power, RotateCw, Smartphone, Tablet } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 
@@ -26,12 +27,12 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
     const busy = status?.phase === "starting" || status?.phase === "stopping";
     const ready = phase === "ready";
 
-    const open = () => run("No se pudo abrir", () => AndroidService.launch(packageName));
+    const open = () => run(t("droid.android.cantOpen"), () => AndroidService.launch(packageName));
 
     useEffect(() => {
         if (!autoStart || startedRef.current || !status || busy) return;
         startedRef.current = true;
-        if (!ready) void run("No se pudo abrir", () => AndroidService.launch(packageName));
+        if (!ready) void run(t("droid.android.cantOpen"), () => AndroidService.launch(packageName));
     }, [autoStart, busy, packageName, ready, run, status]);
 
     const screen = current?.screen;
@@ -46,11 +47,11 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                     type="button"
                     className="panel-button"
                     disabled={!ready}
-                    title="Botón «Atrás» de Android"
-                    onClick={() => void run("No se pudo volver", AndroidService.back)}
+                    title={t("droid.android.backTitle")}
+                    onClick={() => void run(t("droid.android.cantGoBack"), AndroidService.back)}
                 >
                     <ArrowLeft size={14} />
-                    Atrás
+                    {t("droid.android.back")}
                 </button>
 
                 {screen && (
@@ -59,9 +60,9 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                             type="button"
                             className="panel-button"
                             disabled={!ready}
-                            title={screen.device === "tablet" ? "Cambiar a móvil" : "Cambiar a tableta"}
+                            title={screen.device === "tablet" ? t("droid.android.toPhone") : t("droid.android.toTablet")}
                             onClick={() =>
-                                void run("No se pudo cambiar", () =>
+                                void run(t("droid.android.cantChange"), () =>
                                     AndroidService.setScreen(packageName, {
                                         ...screen,
                                         device: screen.device === "tablet" ? "phone" : "tablet"
@@ -70,7 +71,7 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                             }
                         >
                             <Device size={14} />
-                            {screen.device === "tablet" ? "Móvil" : "Tableta"}
+                            {screen.device === "tablet" ? t("droid.android.phone") : t("droid.android.tablet")}
                         </button>
 
                         <button
@@ -78,13 +79,13 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                             className="panel-button"
                             disabled={!ready}
                             onClick={() =>
-                                void run("No se pudo girar", () =>
+                                void run(t("droid.android.cantRotate"), () =>
                                     AndroidService.setScreen(packageName, { ...screen, landscape: !screen.landscape })
                                 )
                             }
                         >
                             <RotateCw size={14} />
-                            Girar
+                            {t("droid.android.rotate")}
                         </button>
                     </>
                 )}
@@ -93,11 +94,11 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                     type="button"
                     className="panel-button panel-button--danger"
                     disabled={!ready}
-                    title="Cierra la aplicación y libera la memoria"
-                    onClick={() => void run("No se pudo apagar", AndroidService.stop)}
+                    title={t("droid.android.stopTitle")}
+                    onClick={() => void run(t("droid.android.cantStop"), AndroidService.stop)}
                 >
                     <Power size={14} />
-                    Apagar
+                    {t("droid.android.stop")}
                 </button>
             </div>
 
@@ -112,7 +113,7 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                         <>
                             <strong>{status?.step}...</strong>
                             <ProgressBar label={status?.step ?? ""} />
-                            <span>Tarda algo más de medio minuto. Después, las aplicaciones se abren en segundos.</span>
+                            <span>{t("droid.android.startNote")}</span>
                         </>
                     ) : (
                         <>
@@ -125,7 +126,7 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                                 onClick={() => void open()}
                             >
                                 <Play size={14} />
-                                {phase === "failed" ? "Volver a intentarlo" : "Ejecutar"}
+                                {phase === "failed" ? t("error.retry") : t("droid.android.run")}
                             </button>
                         </>
                     )}

@@ -1,6 +1,7 @@
 //! The virtual machine Android runs in (QEMU, with the hypervisor of Windows): one hidden process, that ends with this one
 //! whatever happens.
 
+use crate::i18n::tr;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
@@ -80,8 +81,11 @@ pub async fn prepare() -> anyhow::Result<bool> {
             .await?;
         anyhow::ensure!(
             output.status.success(),
-            "No se puede preparar Android: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
+            "{}",
+            tr!(
+                "droid.desktop.android.cantPrepare",
+                error = String::from_utf8_lossy(&output.stderr).trim()
+            )
         );
     }
     Ok(true)
@@ -111,7 +115,9 @@ impl Job {
     }
 
     pub fn add(&self, child: &Child) -> anyhow::Result<()> {
-        let handle = child.raw_handle().context("El proceso ya ha terminado.")?;
+        let handle = child
+            .raw_handle()
+            .context(tr!("droid.desktop.android.processEnded"))?;
         unsafe { AssignProcessToJobObject(self.0, HANDLE(handle))? };
         Ok(())
     }
@@ -153,7 +159,7 @@ impl Machine {
         // QEMU counts the ports of the screen from 5900
         let display = screen_port
             .checked_sub(5900)
-            .context("No hay puertos libres.")?;
+            .context(tr!("droid.desktop.android.noPorts"))?;
         // A comma separates the options of QEMU: in a path it goes twice
         let path = |path: PathBuf| path.to_string_lossy().replace(',', ",,");
         let disk = |name: &str| path(device.join(name));
@@ -216,7 +222,7 @@ impl Machine {
             .stderr(Stdio::piped());
         let mut child = command
             .spawn()
-            .context("No se puede abrir el emulador de Android")?;
+            .context(tr!("droid.desktop.android.cantOpenEmulator"))?;
         job.add(&child)?;
 
         let errors = Arc::new(Mutex::new(String::new()));
@@ -293,11 +299,11 @@ impl Machine {
         let errors = errors.trim();
         if errors.to_lowercase().contains("whpx") {
             anyhow::bail!(
-                "Windows no deja usar la virtualización. Activa «Plataforma del hipervisor de Windows» en las \
-                 características de Windows y la virtualización en la BIOS. ({errors})"
+                "{}",
+                tr!("droid.desktop.android.noVirtualization", errors = errors)
             );
         }
-        anyhow::bail!("Android se ha cerrado. {errors}")
+        anyhow::bail!("{} {errors}", tr!("droid.desktop.android.closed"))
     }
 
     /// Waits for it to turn off by itself; if it doesn't, closes it.
@@ -319,7 +325,7 @@ async fn open_pipe(name: &str) -> anyhow::Result<NamedPipeClient> {
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    anyhow::bail!("El emulador de Android no responde.")
+    anyhow::bail!(tr!("droid.desktop.android.emulatorNotResponding"))
 }
 
 /// `answers`: the ones to the orders, where only the errors matter.

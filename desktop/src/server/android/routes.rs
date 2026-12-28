@@ -1,6 +1,7 @@
 //! The API of Android (/api/android). Its screen is the one of QEMU (VNC), passed on through a WebSocket: any number of
 //! pages can show it at once.
 
+use crate::i18n::tr;
 use axum::Router;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -50,7 +51,8 @@ struct Launch {
 }
 
 fn body<T: serde::de::DeserializeOwned>(body: &Bytes) -> anyhow::Result<T> {
-    serde_json::from_slice(body).map_err(|_| anyhow::anyhow!("Petición no válida."))
+    serde_json::from_slice(body)
+        .map_err(|_| anyhow::anyhow!(tr!("droid.desktop.api.invalidRequest")))
 }
 
 async fn launch(data: Bytes) -> Response {

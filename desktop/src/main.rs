@@ -6,6 +6,7 @@
 mod adblock;
 mod app;
 mod downloads;
+mod i18n;
 mod instance;
 mod server;
 mod tray;
@@ -21,6 +22,7 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use crate::app::{App, Paths, UiEvent};
 
 fn main() {
+    i18n::load();
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let dev = argv.iter().any(|arg| arg == "--dev");
     // The copy of the exe that installs an update (updater.rs)

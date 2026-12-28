@@ -1,5 +1,6 @@
 // src/hooks/useLibrary.ts
 
+import { t } from "@wavyn/core/i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import { useToast } from "@wavyn/core/toast/ToastContext";
@@ -8,10 +9,10 @@ import { errorMessage } from "@/lib/format";
 import LibraryService from "@/services/LibraryService";
 import type { ImportResult, ListedApp } from "@/shared/Library";
 
-const OUTCOMES: Record<ImportResult["outcome"], string> = {
-    imported: "Aplicación añadida",
-    updated: "Aplicación actualizada",
-    already: "Ya la tenías"
+const OUTCOMES: Record<ImportResult["outcome"], () => string> = {
+    imported: () => t("droid.library.imported"),
+    updated: () => t("droid.library.updated"),
+    already: () => t("droid.library.already")
 };
 
 /** La biblioteca de aplicaciones y añadirle archivos. */
@@ -53,9 +54,9 @@ export default function useLibrary() {
                         setImporting({ name: file.name, progress })
                     );
 
-                    toast.success({ title: OUTCOMES[outcome], message: `${app.name} ${app.version_name}` });
+                    toast.success({ title: OUTCOMES[outcome](), message: `${app.name} ${app.version_name}` });
                 } catch (importError) {
-                    toast.error({ title: `No se pudo añadir ${file.name}`, message: errorMessage(importError) });
+                    toast.error({ title: t("droid.library.cantAdd", { name: file.name }), message: errorMessage(importError) });
                 }
             }
 
