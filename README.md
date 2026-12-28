@@ -6,7 +6,7 @@
 
 Aplicación de escritorio de Wavyn para Windows.
 
-![version](https://img.shields.io/badge/version-0.1.0-blue?style=for-the-badge&logo=github)
+![version](https://img.shields.io/badge/version-0.2.0-blue?style=for-the-badge&logo=github)
 [![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-green?style=for-the-badge)](LICENSE)
 
 </div>
