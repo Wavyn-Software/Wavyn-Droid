@@ -1,0 +1,2 @@
+# Se usan en MSYS2 (.github/workflows/emulator.yml)
+emulator/** text eol=lf

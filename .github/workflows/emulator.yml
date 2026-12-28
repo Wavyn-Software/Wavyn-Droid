@@ -1,0 +1,47 @@
+name: Emulador
+
+# Compila el emulador (emulator/build.sh) y lo publica en una release. La aplicación solo descarga la que tiene apuntada en
+# desktop/src/server/android/download.rs, con su SHA-256: una nueva no cambia nada hasta apuntarla ahí.
+on:
+    push:
+        tags: ["emulator-*"]
+
+jobs:
+    build:
+        runs-on: windows-latest
+
+        permissions:
+            contents: write
+
+        defaults:
+            run:
+                shell: msys2 {0}
+
+        steps:
+            - name: Descargar el repositorio
+              uses: actions/checkout@v7
+
+            - name: Preparar MSYS2
+              uses: msys2/setup-msys2@v2
+              with:
+                  msystem: UCRT64
+                  update: true
+                  install: bison diffutils flex patch zip
+                  pacboy: >-
+                      gcc:p meson:p ninja:p pkgconf:p tools:p
+                      python:p python-pip:p python-setuptools:p python-wheel:p python-yaml:p
+                      angleproject:p dtc:p glib2:p libepoxy:p libgcrypt:p libjpeg-turbo:p libpng:p libslirp:p pixman:p
+                      zstd:p
+
+            - name: Compilar
+              run: ./emulator/build.sh work out
+
+            - name: Publicar
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  gh release create "$GITHUB_REF_NAME" out/emulator.zip out/emulator-sources.zip \
+                    --latest=false \
+                    --title "Emulador ${GITHUB_REF_NAME#emulator-}" \
+                    --notes "El emulador que Wavyn - Droid descarga solo (emulador reducido de QEMU) y sus fuentes. No hace falta instalarlo."

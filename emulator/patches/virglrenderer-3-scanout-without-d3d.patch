@@ -1,0 +1,22 @@
+--- a/src/vrend/vrend_renderer.c	2026-12-28 22:32:40.466836300 +0000
++++ b/src/vrend/vrend_renderer.c	2026-12-28 22:32:40.512549600 +0000
+@@ -8576,7 +8576,7 @@
+ 
+ fail:
+    if (d3d_tex2d)
+-      d3d_tex2d->lpVtbl->Release(gr->d3d_tex2d);
++      d3d_tex2d->lpVtbl->Release(d3d_tex2d);
+    gr->d3d_tex2d = NULL;
+ #endif
+ }
+@@ -13118,9 +13118,7 @@
+    if (!vrend_state.d3d_share_texture)
+       return 0;
+ 
+-   if (!res->d3d_tex2d)
+-      return EINVAL;
+-
++   /* Not every scanout can be shared: without a texture, it is copied. */
+    *d3d_tex2d = res->d3d_tex2d;
+    return 0;
+ #else

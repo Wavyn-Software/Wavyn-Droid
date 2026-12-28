@@ -3,6 +3,8 @@ name: Subida de versión automática
 on:
     push:
         branches: [dev]
+        # No cambian la aplicación
+        paths-ignore: ["emulator/**", ".github/**", ".gitattributes"]
 
 jobs:
     version-bump:
