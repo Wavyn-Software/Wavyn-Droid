@@ -1,0 +1,26 @@
+node_modules
+build
+.react-router
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# variables de entorno
+.env*
+!.env.example
+
+# git (credenciales de este repositorio)
+.git-credentials
+.gitconfig
+
+# aplicación de escritorio
+desktop/target
+release
+dist
+
+# agentes de IA
+.agent/
+.agents/
+.claude/
+AGENTS.md
+CLAUDE.md

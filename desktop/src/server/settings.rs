@@ -1,0 +1,75 @@
+//! The settings table: key → text value.
+
+use rusqlite::{OptionalExtension, params};
+use serde::Serialize;
+
+use super::db;
+
+/// The default values, inserted when missing.
+const DEFAULTS: &[(&str, &str)] = &[(AUTO_START, "false"), (AUTO_OPEN_BROWSER, "false")];
+
+pub const AUTO_START: &str = "application.auto_start";
+pub const AUTO_OPEN_BROWSER: &str = "application.auto_open_browser";
+
+#[derive(Serialize)]
+pub struct Setting {
+    pub key: String,
+    pub value: String,
+}
+
+pub fn initialize_defaults() -> rusqlite::Result<()> {
+    let now = db::now_ms();
+    db::with_mut(|db| {
+        let transaction = db.transaction()?;
+        {
+            let mut insert = transaction.prepare_cached(
+                "INSERT OR IGNORE INTO settings (key, value, type, category, updated_at) VALUES (?, ?, 'string', 'general', ?)",
+            )?;
+            for (key, value) in DEFAULTS {
+                insert.execute(params![key, value, now])?;
+            }
+        }
+        transaction.commit()
+    })
+}
+
+pub fn all() -> Vec<Setting> {
+    db::with(|db| {
+        let mut statement = db.prepare_cached("SELECT key, value FROM settings ORDER BY key")?;
+        let rows = statement.query_map([], |row| {
+            Ok(Setting {
+                key: row.get(0)?,
+                value: row.get(1)?,
+            })
+        })?;
+        rows.collect()
+    })
+    .unwrap_or_else(|e| {
+        tracing::error!("[Settings] {e}");
+        Vec::new()
+    })
+}
+
+pub fn get(key: &str) -> Option<String> {
+    db::with(|db| {
+        db.prepare_cached("SELECT value FROM settings WHERE key = ?")?
+            .query_row([key], |row| row.get(0))
+            .optional()
+    })
+    .unwrap_or_else(|e| {
+        tracing::error!("[Settings] {e}");
+        None
+    })
+}
+
+pub fn set(key: &str, value: &str) -> rusqlite::Result<()> {
+    db::with(|db| {
+        db.prepare_cached(
+            "INSERT INTO settings (key, value, type, category, updated_at) VALUES (?, ?, 'string', 'general', ?)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, type = excluded.type, category = excluded.category,
+             updated_at = excluded.updated_at",
+        )?
+        .execute(params![key, value, db::now_ms()])?;
+        Ok(())
+    })
+}

@@ -1,0 +1,121 @@
+// src/styles/Pages/_Home.scss
+
+@use "@wavyn/core/styles/variables" as *;
+@use "@wavyn/core/styles/mixins" as *;
+
+.home {
+  @include app-page;
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  // Sin esto, los bloques se encogen para caber en la ventana y no hay scroll.
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  &__title {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    img {
+      width: 64px;
+      height: 64px;
+      flex: 0 0 64px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 18px rgba($primary, 0.25));
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      margin: 4px 0 0;
+      color: $text-secondary;
+      font-size: 13px;
+    }
+  }
+
+  &__version {
+    @include pill;
+
+    padding: 5px 10px;
+    font-size: 11px;
+    text-decoration: none;
+  }
+}
+
+.home-section {
+  @include card;
+
+  overflow: hidden;
+
+  &__header {
+    padding: 16px 18px;
+    border-bottom: 1px solid $border-soft;
+
+    h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    p {
+      margin: 3px 0 0;
+      color: $text-muted;
+      font-size: 12px;
+    }
+  }
+}
+
+.app-settings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Un ajuste de la aplicación: el interruptor con su título y su explicación.
+.app-setting {
+  padding: 12px 18px;
+
+  & + & {
+    border-top: 1px solid $border-soft;
+  }
+
+  .panel-switch {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    strong {
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    small {
+      color: $text-muted;
+      font-size: 11px;
+    }
+  }
+}

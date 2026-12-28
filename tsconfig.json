@@ -1,0 +1,31 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": ["dom", "dom.iterable", "esnext"],
+        "skipLibCheck": true,
+        "strict": true,
+        "noEmit": true,
+        "esModuleInterop": true,
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "isolatedModules": true,
+        "jsx": "react-jsx",
+        "paths": {
+            "@/*": ["./src/*"],
+            "react": ["./node_modules/@types/react"],
+            "react/*": ["./node_modules/@types/react/*"],
+            "react-dom": ["./node_modules/@types/react-dom"],
+            "react-dom/*": ["./node_modules/@types/react-dom/*"],
+            "react-router": ["./node_modules/react-router"],
+            "lucide-react": ["./node_modules/lucide-react"],
+            "simple-icons": ["./node_modules/simple-icons"],
+            "framer-motion": ["./node_modules/framer-motion"],
+            "react-colorful": ["./node_modules/react-colorful"]
+        },
+        "types": ["vite/client", "node"],
+        "rootDirs": [".", "./.react-router/types"]
+    },
+    "include": ["**/*.ts", "**/*.tsx", "src/.server/**/*.ts", ".react-router/types/**/*"],
+    "exclude": ["node_modules", "build"]
+}

@@ -1,0 +1,4 @@
+# Las reglas están en .markdownlint.yaml. LICENSE es el texto legal de la GPL: ni se revisa ni se corrige.
+ignores:
+  - "**/LICENSE"
+  - "**/node_modules"
