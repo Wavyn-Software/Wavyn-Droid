@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.4",
+    "type": "patch",
+    "description": "# 🔧 PATCH: versión 0.4.4\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(android): los enlaces de OBS muestran la aplicación que se esté ejecutando; al volver al inicio, Android se apaga; más memoria, para que no se cierre la aplicación al iniciar sesión; Detalles y Desinstalar, solo con su icono",
+    "date": "2026-12-29",
+    "translations": {
+      "en": "# 🔧 PATCH: version 0.4.4\n1 change: new features\n\nChanges in this version:\n\n✨ New features:\n- feat(android): the OBS links show the app that is running; going back home turns Android off; more memory, so the app isn't closed while signing in; Details and Uninstall, only with their icon"
+    }
+  },
+  {
     "version": "0.4.3",
     "type": "patch",
     "description": "# 🔧 PATCH: versión 0.4.3\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(sentry): si la aplicación falla, el error se envía a Sentry para poder corregirlo",
