@@ -1,69 +1,72 @@
 <div align="center">
 
-<img src="public/icon.png" alt="Logo de Wavyn - Droid" width="112">
+<a href="README.md"><img src="docs/readme/flags/en.svg" height="16" alt=""> English</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="docs/readme/README.es.md"><img src="docs/readme/flags/es.svg" height="16" alt=""> Español</a>
+
+<img src="public/icon.png" alt="Wavyn - Droid logo" width="112">
 
 # Wavyn - Droid
 
-Ejecuta aplicaciones de Android en Windows para usarlas como fuentes de vídeo en OBS Studio.
+Run Android apps on Windows and use them as video sources in OBS Studio.
 
 ![version](https://img.shields.io/badge/version-0.5.0-blue?style=for-the-badge&logo=github)
-[![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-green?style=for-the-badge)](LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green?style=for-the-badge)](LICENSE)
 
 </div>
 
 > [!NOTE]
-> En desarrollo: las aplicaciones ya se ejecutan y se ven en OBS, pero todavía no hay una versión publicada para todos.
+> In development: apps already run and show in OBS, but there isn't a public release yet.
 
-## Aplicaciones
+## Apps
 
--   **Biblioteca**: arrastra un APK, APKS, XAPK o APKM a la ventana. Los archivos se guardan tal como vienen, y una versión solo
-    se cambia por otra igual o más nueva del mismo desarrollador.
--   **Catálogo**: [APKMirror](https://www.apkmirror.com/) se abre dentro de la ventana. El botón «Descargar para Wavyn» elige
-    la variante que funciona en un PC y la añade a la biblioteca. Wavyn no tiene relación con esta tienda.
--   **Publicidad**: la de la tienda se bloquea con [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPL-3.0),
-    que se descarga de su página la primera vez.
--   **Actualizaciones**: Wavyn mira cada 12 horas el canal RSS de APKMirror de las aplicaciones que descargaste
-    allí y te avisa si hay versión nueva. La descargas en su página y se cambia sola. Las demás tienen un botón para buscarlas.
+-   **Library**: drag an APK, APKS, XAPK or APKM onto the window. The files are kept as they come, and a version is only replaced
+    by the same or a newer one from the same developer.
+-   **Catalog**: [APKMirror](https://www.apkmirror.com/) opens inside the window. The “Download for Wavyn” button picks the
+    variant that works on a PC and adds it to the library. Wavyn is not affiliated with this store.
+-   **Ads**: the ones in the store are blocked with [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (GPL-3.0),
+    which is downloaded from its page the first time.
+-   **Updates**: every 12 hours Wavyn checks the APKMirror RSS feed of the apps you downloaded there and tells you if there is a
+    new version. You download it from its page and it is replaced automatically. The others have a button to look for updates.
 
-### Ejecutarlas y llevarlas a OBS
+### Running them and taking them to OBS
 
-Pulsa una aplicación para abrirla dentro de la ventana. La primera vez, Wavyn descarga el Android que necesita (1,3 GB) y lo
-prepara solo en unos minutos; hacen falta 8 GB libres. Después, ese Android oculto se inicia en medio minuto y usa unos
-2,3 GB de RAM hasta que vuelves al inicio, pulsas **Apagar** o cierras Wavyn; los datos de las aplicaciones se conservan. Una
-barra dice cuánto falta, según lo que ha tardado otras veces en tu PC.
+Click an app to open it inside the window. The first time, Wavyn downloads the Android it needs (1.3 GB) and sets it up by
+itself in a few minutes; you need 8 GB of free space. After that, this hidden Android starts in about half a minute and uses
+around 2.3 GB of RAM until you go back to the home page, click **Turn off** or close Wavyn; the data of the apps is kept. A bar
+tells you how long is left, based on how long it took before on your PC.
 
-Si una versión de Wavyn trae un Android más nuevo, se pone al abrir una aplicación, sin perder las que tienes ni sus datos. Si
-algo falla, vuelve el que tenías.
+If a version of Wavyn brings a newer Android, it is installed when you open an app, without losing your apps or their data. If
+something fails, the one you had comes back.
 
-El emulador cede el paso a los demás programas, en el procesador y en la gráfica, para no molestar en mitad de un directo.
+The emulator gives way to other programs, on both the processor and the graphics card, so it doesn't get in the way during a
+stream.
 
-Las aplicaciones se dibujan con la tarjeta gráfica, a 1080×1920. Si la tuya no es compatible, Wavyn usa el procesador, a
-900×1600.
+Apps are drawn with the graphics card, at 1080×1920. If yours isn't compatible, Wavyn uses the processor, at 900×1600.
 
-En la misma pantalla puedes elegir móvil o tableta, girarla y copiar los enlaces para OBS:
+On the same screen you can choose phone or tablet, rotate it and copy the links for OBS:
 
--   **Overlay**: solo la imagen, sin fondo. Es para una fuente de navegador.
--   **Panel**: con los controles. Es para un panel de navegador personalizado.
+-   **Overlay**: only the image, without a background. For a browser source.
+-   **Panel**: with the controls. For a custom browser dock.
 
-Los dos enlaces son siempre los mismos y muestran la aplicación que se esté ejecutando.
+Both links are always the same and show whichever app is running.
 
-El idioma es el de Wavyn, y la zona horaria, la de Windows. Ese Android es [LineageOS](https://lineageos.org/), sin servicios
-de Google: las aplicaciones que dependen de ellos pueden fallar. Necesita la virtualización activada en la BIOS y la
-característica de Windows «Plataforma del hipervisor de Windows»; si falta algo, la aplicación dice qué activar.
+The language is the one of Wavyn, and the time zone, the one of Windows. This Android is [LineageOS](https://lineageos.org/),
+without Google services: apps that depend on them may fail. It needs virtualization turned on in the BIOS and the “Windows
+Hypervisor Platform” feature of Windows; if something is missing, the app tells you what to turn on.
 
-Si algo falla, en los ajustes puedes crear un informe con los datos del PC y los últimos registros. No se envía solo.
+If something fails, you can create a report in the settings with the details of the PC and the latest logs. It isn't sent
+automatically.
 
-## Tus datos
+## Your data
 
-Los ajustes se guardan en tu equipo, en `%APPDATA%\Wavyn-Droid`; las aplicaciones, en
-`%LOCALAPPDATA%\Wavyn-Droid`. La aplicación usa el servidor de Wavyn (`bcknd.xtomanuel.dev`), cuyo código no es público, para
-buscar actualizaciones.
+The settings are stored on your PC, in `%APPDATA%\Wavyn-Droid`; the apps, in `%LOCALAPPDATA%\Wavyn-Droid`. The app uses the
+Wavyn server (`bcknd.xtomanuel.dev`), whose code is not public, to look for updates.
 
-Si la aplicación falla, envía el error a [Sentry](https://sentry.io/), con su versión y la de Windows, para poder corregirlo.
+If the app fails, it sends the error to [Sentry](https://sentry.io/), with its version and the Windows version, so it can be
+fixed.
 
-## Desarrollo
+## Development
 
-Necesitas Windows, [Node.js](https://nodejs.org/), [pnpm](https://pnpm.io/), [Rust](https://rustup.rs/) y las Visual Studio
+You need Windows, [Node.js](https://nodejs.org/), [pnpm](https://pnpm.io/), [Rust](https://rustup.rs/) and the Visual Studio
 Build Tools.
 
 ```bash
@@ -73,54 +76,55 @@ pnpm install
 pnpm desktop:dev
 ```
 
-`pnpm desktop:dev` abre la aplicación en `http://localhost:5210` sin instalarla. La interfaz se recarga al cambiarla y la
-parte de Rust se vuelve a compilar sola.
+`pnpm desktop:dev` opens the app at `http://localhost:5210` without installing it. The interface reloads when you change it,
+and the Rust part is rebuilt automatically.
 
-| Comando                      | Qué hace                                                                     |
-| ---------------------------- | ---------------------------------------------------------------------------- |
-| `pnpm typecheck`             | Comprueba los tipos de la interfaz.                                          |
-| `pnpm build`                 | Compila la interfaz en `build/client`.                                       |
-| `cargo test` (en `desktop/`) | Ejecuta los tests de la aplicación de escritorio.                            |
-| `pnpm desktop:package`       | Crea el instalador en `release/`. Necesita NSIS: `winget install NSIS.NSIS`. |
+| Command                      | What it does                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm typecheck`             | Checks the types of the interface.                                              |
+| `pnpm build`                 | Builds the interface in `build/client`.                                         |
+| `cargo test` (in `desktop/`) | Runs the tests of the desktop app.                                              |
+| `pnpm desktop:package`       | Creates the installer in `release/`. It needs NSIS: `winget install NSIS.NSIS`. |
 
-Con la variable `WAVYN_BACKEND_URL` se usa otro servidor en vez del publicado.
+Set the `WAVYN_BACKEND_URL` variable to use another server instead of the public one.
 
-El Android y su emulador se guardan en `%LOCALAPPDATA%\Wavyn-Droid\Android`. Borrar `device` lo deja como nuevo; borrar la
-carpeta entera hace que se descargue otra vez.
+Android and its emulator are stored in `%LOCALAPPDATA%\Wavyn-Droid\Android`. Deleting `device` leaves it as new; deleting the
+whole folder makes it download again.
 
-### Cómo está hecha
+### How it is built
 
-| Carpeta                       | Contenido                                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `src/`                        | La interfaz: una SPA de React Router.                                                      |
-| `desktop/`                    | La aplicación, en Rust: la ventana, la bandeja y las actualizaciones.                      |
-| `desktop/src/server/`         | El servidor, dentro del mismo exe: la API (`/api`, puerto 5210) y la base de datos SQLite. |
-| `desktop/src/server/library/` | La biblioteca: importar aplicaciones, la tienda y sus versiones.                           |
-| `desktop/src/server/android/` | El Android oculto: la máquina virtual (QEMU), sus órdenes (adb) y su pantalla (VNC).       |
-| `emulator/`                   | La receta del emulador: un QEMU reducido, con sus arreglos.                                |
-| `installer/`                  | El instalador de NSIS.                                                                     |
+| Folder                        | Contents                                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `src/`                        | The interface: a React Router SPA.                                                        |
+| `desktop/`                    | The app, in Rust: the window, the tray icon and the updates.                              |
+| `desktop/src/server/`         | The server, inside the same exe: the API (`/api`, port 5210) and the SQLite database.     |
+| `desktop/src/server/library/` | The library: importing apps, the store and their versions.                                |
+| `desktop/src/server/android/` | The hidden Android: the virtual machine (QEMU), its commands (adb) and its screen (VNC).  |
+| `emulator/`                   | The recipe of the emulator: a reduced QEMU, with its patches.                             |
+| `installer/`                  | The NSIS installer.                                                                       |
 
-Los componentes comunes con las demás aplicaciones están en [Wavyn-Core](https://github.com/Wavyn-Software/Wavyn-Core).
+The components shared with the other apps are in [Wavyn - Core](https://github.com/Wavyn-Software/Wavyn-Core).
 
-## Colaborar
+## Contributing
 
-Los errores y las ideas, en [issues](https://github.com/Wavyn-Software/Wavyn-Droid/issues). Para un cambio de código, abre
-un pull request hacia `dev` después de pasar `pnpm typecheck` y `pnpm build`; si tocas `desktop/`, también `cargo fmt`,
-`cargo clippy` y `cargo test`.
+Bugs and ideas go in the [issues](https://github.com/Wavyn-Software/Wavyn-Droid/issues), in English or Spanish. To change the
+code, open a pull request to `dev` once `pnpm typecheck` and `pnpm build` pass; if you touch `desktop/`, also `cargo fmt`,
+`cargo clippy` and `cargo test`.
 
 <details>
-<summary>Publicar una versión (mantenedores)</summary>
+<summary>Publishing a version (maintainers)</summary>
 
-Cada push a `dev` sube la versión con GitHub Actions según los mensajes de los commits, y crea la etiqueta y la release. Con
-`[skip ci]` en el mensaje no lo hace.
+Each push to `dev` raises the version with GitHub Actions, based on the commit messages, and creates the tag and the release.
+With `[skip ci]` in the message it doesn't.
 
-| Mensaje del commit                           | Versión |
+| Commit message                               | Version |
 | -------------------------------------------- | ------- |
 | `feat!`, `fix!`, `BREAKING CHANGE`, `major:` | MAJOR   |
 | `feat:`, `feature:`, `add:`, `new:`          | MINOR   |
-| Los demás (también `feat(ámbito):`)          | PATCH   |
+| Any other (also `feat(scope):`)              | PATCH   |
 
-El changelog sale en todos los idiomas: en español, el asunto del commit; en inglés, una línea al final del mensaje:
+The changelog comes out in every language: Spanish from the subject of the commit, and English from a line at the end of the
+message:
 
 ```text
 feat(chat): emotes de 7TV en el Multi Chat
@@ -128,28 +132,27 @@ feat(chat): emotes de 7TV en el Multi Chat
 Changelog-en: feat(chat): 7TV emotes in the Multi Chat
 ```
 
-Para cambiar el emulador, edita `emulator/` y sube una etiqueta `emulator-<versión de QEMU>-<número>`: GitHub Actions lo
-compila y lo publica con sus fuentes. La aplicación usa el que está apuntado, con su SHA-256, en
-`desktop/src/server/android/download.rs`.
+To change the emulator, edit `emulator/` and push a tag `emulator-<QEMU version>-<number>`: GitHub Actions builds it and
+publishes it with its sources. The app uses the one pinned, with its SHA-256, in `desktop/src/server/android/download.rs`.
 
-Para cambiar la versión de Android, apunta ahí el ZIP y la recuperación nuevos (`ANDROID` y `RECOVERY`) y revisa en
-`prepare.rs` dónde están las particiones y `product`, que cambia de tamaño entre versiones. Pruébalo sobre un Android con
-aplicaciones antes de publicarlo: es lo que tendrá todo el mundo.
+To change the version of Android, point that file to the new ZIP and recovery (`ANDROID` and `RECOVERY`), and check in
+`prepare.rs` where the partitions and `product` are, as its size changes between versions. Try it on an Android that already has
+apps before publishing it: that is what everybody will have.
 
-`pnpm desktop:dist` integra `dev` en `main`, crea el instalador, lo sube y avisa a las aplicaciones abiertas. Usa las
-variables de `.env.example`, que van en `.env`.
+`pnpm desktop:dist` merges `dev` into `main`, creates the installer, uploads it and notifies the open apps. It uses the
+variables of `.env.example`, which go in `.env`.
 
 </details>
 
-## Licencia
+## License
 
-[GPL-3.0](LICENSE). El nombre y el logo de Wavyn no están incluidos.
+[GPL-3.0](LICENSE). The Wavyn name and logo are not included.
 
-Lo que Wavyn descarga la primera vez tiene sus propias licencias y viene de estas páginas:
+What Wavyn downloads the first time has its own licenses and comes from these pages:
 
--   **Android**: [LineageOS](https://lineageos.org/), en la
-    [compilación para máquinas virtuales de jqssun](https://github.com/jqssun/android-lineage-qemu). Wavyn no la reparte ni tiene
-    relación con LineageOS, que es una marca de sus dueños.
--   **adb**: las [herramientas de Android de Google](https://developer.android.com/tools/releases/platform-tools).
--   **Emulador**: [QEMU](https://www.qemu.org/) (GPL-2.0) y sus bibliotecas. Sus licencias van dentro, y sus fuentes, junto a él en
-    las [releases](https://github.com/Wavyn-Software/Wavyn-Droid/releases) de este repositorio.
+-   **Android**: [LineageOS](https://lineageos.org/), in the
+    [build for virtual machines by jqssun](https://github.com/jqssun/android-lineage-qemu). Wavyn doesn't distribute it and isn't
+    affiliated with LineageOS, which is a trademark of its owners.
+-   **adb**: [Google's Android tools](https://developer.android.com/tools/releases/platform-tools).
+-   **Emulator**: [QEMU](https://www.qemu.org/) (GPL-2.0) and its libraries. Their licenses are included, and their sources are next
+    to it in the [releases](https://github.com/Wavyn-Software/Wavyn-Droid/releases) of this repository.
