@@ -4,6 +4,7 @@ import { formatNumber, t } from "@wavyn/core/i18n";
 import { ArrowLeft, Play, Power, RotateCw, Smartphone, Tablet } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 
+import AndroidLauncher from "@/components/Android/AndroidLauncher";
 import AndroidScreen from "@/components/Android/AndroidScreen";
 import ProgressBar from "@/components/ui/ProgressBar";
 import useAndroid from "@/hooks/useAndroid";
@@ -20,6 +21,14 @@ interface Props {
 
 const gigabytes = (bytes: number) => formatNumber(bytes / 1e9, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** Redondeado: es lo que tardó otras veces en este equipo. */
+function timeLeft(seconds: number) {
+    if (seconds < 5) return t("droid.android.leftLittle");
+    if (seconds < 60) return t("droid.android.leftSeconds", { count: Math.ceil(seconds / 5) * 5 });
+
+    return t("droid.android.leftMinutes", { count: Math.round(seconds / 60) });
+}
+
 /** Una aplicación en marcha, con sus controles. */
 export default function AndroidPlayer({ package: wanted, autoStart = false, children }: Readonly<Props>) {
     const { status, run } = useAndroid();
@@ -31,6 +40,7 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
     const busy = status?.phase === "starting" || status?.phase === "stopping";
     const ready = phase === "ready";
     const download = status?.download;
+    const progress = status?.progress;
 
     useEffect(() => {
         if (!autoStart || !packageName || startedRef.current || !status || busy) return;
@@ -39,7 +49,18 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
     }, [autoStart, busy, packageName, ready, run, status]);
 
     const screen = current?.screen;
+    // Sin nada que manejar, la barra sobra
+    const nothing = !packageName && !busy;
     const Device = screen?.device === "tablet" ? Smartphone : Tablet;
+
+    if (nothing && status) {
+        return (
+            <AndroidLauncher
+                error={status.phase === "failed" ? status.error : null}
+                onLaunch={app => void run(t("droid.android.cantOpen"), () => AndroidService.launch(app))}
+            />
+        );
+    }
 
     return (
         <div className="android-player">
@@ -117,22 +138,29 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
                             <strong>{status?.step}...</strong>
                             <ProgressBar
                                 label={status?.step ?? ""}
-                                value={download ? download[0] / download[1] : undefined}
+                                value={progress?.[0]}
                             />
+                            {progress && (
+                                <span className="android-waiting__left">
+                                    {formatNumber(progress[0], { style: "percent", maximumFractionDigits: 0 })}
+                                    {" · "}
+                                    {timeLeft(progress[1])}
+                                </span>
+                            )}
                             <span>
                                 {download
-                                    ? t("droid.android.downloaded", {
+                                    ? t(status?.upgrading ? "droid.android.downloadedNew" : "droid.android.downloaded", {
                                           done: gigabytes(download[0]),
                                           total: gigabytes(download[1])
                                       })
-                                    : t("droid.android.startNote")}
+                                    : t(status?.upgrading ? "droid.android.upgradeNote" : "droid.android.startNote")}
                             </span>
                         </>
                     ) : (
                         <>
                             {phase === "failed" && <div className="notice">{current?.error}</div>}
 
-                            {packageName ? (
+                            {packageName && (
                                 <button
                                     type="button"
                                     className="panel-button panel-button--primary"
@@ -144,8 +172,6 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
                                     <Play size={14} />
                                     {phase === "failed" ? t("error.retry") : t("droid.android.run")}
                                 </button>
-                            ) : (
-                                status && <span>{t("droid.android.nothingRunning")}</span>
                             )}
                         </>
                     )}

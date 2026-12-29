@@ -16,8 +16,12 @@ export interface AndroidStatus {
     phase: AndroidPhase;
     /** Lo que está haciendo. */
     step: string;
-    /** Lo que lleva descargado, en bytes, mientras descarga Android (la primera vez). */
+    /** Lo que lleva descargado, en bytes, mientras descarga Android: la primera vez, o uno más nuevo. */
     download: [done: number, total: number] | null;
+    /** Se está cambiando Android por uno más nuevo. */
+    upgrading: boolean;
+    /** Lo que lleva hecho de abrir la aplicación, de 0 a 1, y los segundos que faltan. */
+    progress: [done: number, seconds: number] | null;
     /** La aplicación abierta, o la que se quería abrir. */
     package: string | null;
     name: string | null;

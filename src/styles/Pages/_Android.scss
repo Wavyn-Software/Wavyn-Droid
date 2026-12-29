@@ -84,6 +84,68 @@ body:has(.android-page--overlay) {
   .progress-bar {
     width: 100%;
   }
+
+  // Los números no se mueven al cambiar
+  &__left {
+    color: $text-secondary;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Sin nada en marcha: las aplicaciones, para abrir una. `auto` las centra sin cortar el principio si no caben.
+.android-launcher {
+  @include thin-scrollbar;
+
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  overflow-y: auto;
+  padding: 12px;
+
+  &::before,
+  &::after {
+    content: "";
+    margin: auto;
+  }
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+
+    h1 {
+      margin: 8px 0 0;
+      font-size: 17px;
+      font-weight: 650;
+    }
+
+    p {
+      margin: 0;
+      color: $text-muted;
+      font-size: 12px;
+    }
+  }
+
+  &__icon {
+    @include icon-tile(56px);
+
+    border-radius: $radius;
+  }
+
+  .app-grid {
+    width: min(720px, 100%);
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    margin: 0 auto;
+
+    li {
+      max-width: 360px;
+      width: 100%;
+      justify-self: center;
+    }
+  }
 }
 
 .android-running {

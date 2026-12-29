@@ -10,6 +10,7 @@ import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, 
 
 import type { Route } from "./+types/root";
 import useTranslation from "@wavyn/core/i18n/useTranslation";
+import useAppUpdate from "@wavyn/core/hooks/useAppUpdate";
 import AppTooltip from "@wavyn/core/components/Layout/AppTooltip";
 import { ToastProvider } from "@wavyn/core/toast/ToastContext";
 
@@ -49,6 +50,9 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
 
 export default function App() {
     const { locale } = useTranslation();
+
+    // Las páginas abiertas, también las de OBS, se recargan al actualizarse la aplicación.
+    useAppUpdate();
 
     return (
         <ToastProvider>

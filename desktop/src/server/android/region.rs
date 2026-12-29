@@ -1,4 +1,4 @@
-//! The language and the time zone of Windows, as Android names them.
+//! The language of the app and the time zone of Windows, as Android names them.
 
 use windows::Win32::Globalization::{
     GetUserDefaultLocaleName, MAX_LOCALE_NAME, UErrorCode, ucal_getTimeZoneIDForWindowsID,
@@ -12,8 +12,21 @@ fn text(units: &[u16]) -> String {
     String::from_utf16_lossy(&units[..end])
 }
 
-/// Such as es-ES.
-pub fn locale() -> Option<String> {
+/// The language of the app, such as es-ES: with the country of Windows if it is in the same language.
+pub fn locale() -> String {
+    locale_in(crate::i18n::language(), windows_locale())
+}
+
+fn locale_in(language: &str, windows: Option<String>) -> String {
+    let same = windows.filter(|locale| locale.split('-').next() == Some(language));
+    same.unwrap_or_else(|| match language {
+        "es" => "es-ES".to_string(),
+        "en" => "en-US".to_string(),
+        other => other.to_string(),
+    })
+}
+
+fn windows_locale() -> Option<String> {
     let mut name = [0u16; MAX_LOCALE_NAME as usize];
     let length = unsafe { GetUserDefaultLocaleName(&mut name) };
     let name = text(&name);
@@ -26,7 +39,7 @@ pub fn time_zone() -> Option<String> {
     if unsafe { GetDynamicTimeZoneInformation(&mut zone) } == TIME_ZONE_ID_INVALID {
         return None;
     }
-    let locale = locale().unwrap_or_default();
+    let locale = windows_locale().unwrap_or_default();
     let country = locale.rsplit('-').next().filter(|c| c.len() == 2);
     iana(&text(&zone.TimeZoneKeyName), country.unwrap_or("001"))
 }
@@ -62,6 +75,15 @@ fn is_plain(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn android_is_in_the_language_of_the_app() {
+        let locale = |language, windows: &str| locale_in(language, Some(windows.to_string()));
+        assert_eq!(locale("es", "es-MX"), "es-MX");
+        assert_eq!(locale("es", "en-GB"), "es-ES");
+        assert_eq!(locale("en", "es-ES"), "en-US");
+        assert_eq!(locale_in("en", None), "en-US");
+    }
 
     #[test]
     fn the_country_says_which_zone_it_is() {

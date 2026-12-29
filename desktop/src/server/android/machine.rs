@@ -12,11 +12,17 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader, WriteHalf};
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
 use tokio::process::{Child, Command};
+use windows::Wdk::Graphics::Direct3D::{
+    D3DKMT_SCHEDULINGPRIORITYCLASS_BELOW_NORMAL, D3DKMTSetProcessSchedulingPriorityClass,
+};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
     SetInformationJobObject,
+};
+use windows::Win32::System::Threading::{
+    OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_SET_INFORMATION,
 };
 
 use crate::server::paths;
@@ -25,7 +31,7 @@ use crate::server::paths;
 const MEMORY: u32 = 2048;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-/// The streaming and the games go first.
+/// The streaming and the games go first: Android can be opened in the middle of one.
 const BELOW_NORMAL_PRIORITY: u32 = 0x4000;
 
 pub const DISKS: [&str; 2] = ["vda.qcow2", "vdb.qcow2"];
@@ -71,10 +77,16 @@ pub async fn image(arguments: &[&str]) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Whether Android was already used: it has the apps and their data.
+pub fn has_device() -> bool {
+    let device = directory().join("device");
+    DISKS.iter().all(|disk| device.join(disk).is_file())
+}
+
 /// Creates the disks of the device if there are none. Returns whether they are new.
 pub async fn prepare() -> anyhow::Result<bool> {
     let (system, device) = (directory().join("system"), directory().join("device"));
-    if DISKS.iter().all(|disk| device.join(disk).is_file()) {
+    if has_device() {
         return Ok(false);
     }
     tokio::fs::create_dir_all(&device).await?;
@@ -127,6 +139,30 @@ impl Drop for Job {
             let _ = CloseHandle(self.0);
         }
     }
+}
+
+/// Also in the graphics card: opening Android, or an app, asks a lot of it. Windows only takes it once the process has
+/// started to use the card.
+async fn give_way(id: u32) {
+    let below = || unsafe {
+        let access = PROCESS_SET_INFORMATION | PROCESS_QUERY_INFORMATION;
+        let process = OpenProcess(access, false, id)?;
+        let result = D3DKMTSetProcessSchedulingPriorityClass(
+            process,
+            D3DKMT_SCHEDULINGPRIORITYCLASS_BELOW_NORMAL,
+        );
+        let _ = CloseHandle(process);
+        result.ok()
+    };
+    let mut result = below();
+    for _ in 0..40 {
+        if result.is_ok() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        result = below();
+    }
+    tracing::warn!("[Android] Sin prioridad baja en la tarjeta gráfica: {result:?}");
 }
 
 /// A free port of this computer.
@@ -267,6 +303,9 @@ impl Machine {
             .spawn()
             .context(tr!("droid.desktop.android.cantOpenEmulator"))?;
         job.add(&child)?;
+        if let (Graphics::Card, Some(id)) = (graphics, child.id()) {
+            tokio::spawn(give_way(id));
+        }
 
         let errors = Arc::new(Mutex::new(String::new()));
         tokio::spawn(read(
@@ -373,7 +412,8 @@ async fn read(from: impl AsyncRead + Unpin, errors: Arc<Mutex<String>>, answers:
         let line = line
             .split_once(".exe: ")
             .map_or(line.as_str(), |(_, text)| text);
-        if line.starts_with("warning:") {
+        // The formats of image the card doesn't have: each one is tried when starting
+        if line.starts_with("warning:") || line.contains("renderergl_utils") {
             tracing::debug!("[QEMU] {line}");
             continue;
         }

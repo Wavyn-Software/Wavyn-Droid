@@ -215,7 +215,10 @@ async fn update_install(body: Bytes) -> Response {
 /// The version running. While an update is installed the app is closed; when it opens again it answers the new one and
 /// the open pages reload.
 async fn update_current() -> Response {
-    no_store(json_ok(json!({ "version": env!("WAVYN_VERSION") })))
+    no_store(json_ok(json!({
+        "version": env!("WAVYN_VERSION"),
+        "available": host().and_then(|host| host.available_version()),
+    })))
 }
 
 // ── Diagnostics ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -254,6 +257,7 @@ async fn settings_put(body: Bytes) -> Response {
         && let Some(host) = host()
     {
         host.language_changed();
+        android::language_changed();
     }
     if key == settings::AUTO_START
         && let Some(host) = host()

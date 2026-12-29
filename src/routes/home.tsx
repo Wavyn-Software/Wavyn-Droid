@@ -5,6 +5,8 @@ import { FolderPlus, Info, LayoutGrid, PackageOpen, Play, Power, RefreshCw, Sear
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
+import VersionBadge from "@wavyn/core/components/Update/VersionBadge";
+import useAppUpdate from "@wavyn/core/hooks/useAppUpdate";
 import ConfirmModal from "@wavyn/core/components/ui/ConfirmModal";
 import Select from "@wavyn/core/components/ui/Select";
 import Skeleton from "@wavyn/core/components/ui/Skeleton";
@@ -59,6 +61,7 @@ export default function HomePage() {
     const toast = useToast();
     const { apps, error, importing, reload, importFiles } = useLibrary();
     const { status: android, run } = useAndroid();
+    const available = useAppUpdate();
 
     const [search, setSearch] = useState("");
     const [sort, setSort] = useState<Sort>("name");
@@ -133,13 +136,10 @@ export default function HomePage() {
                 </div>
 
                 <div className="home-header__actions">
-                    <Link
-                        to="/update"
-                        className="home-header__version"
-                        title={t("droid.home.checkUpdates")}
-                    >
-                        v{APP_VERSION}
-                    </Link>
+                    <VersionBadge
+                        version={APP_VERSION}
+                        available={available}
+                    />
 
                     <Link
                         to="/settings"

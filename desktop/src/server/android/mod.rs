@@ -6,7 +6,8 @@
 //! - `machine`: the virtual machine (QEMU).
 //! - `adb`: the orders to Android.
 //! - `screen`: the size and the position of the device, for each app.
-//! - `region`: the language and the time zone, the ones of Windows.
+//! - `upgrade`: a new Android in place of the one in use, keeping the apps and their data.
+//! - `region`: the language of the app and the time zone of Windows.
 //! - `virtualization`: whether Windows allows it.
 //! - `routes`: its API (/api/android), with the screen for the pages.
 
@@ -14,9 +15,11 @@ mod adb;
 mod download;
 mod machine;
 mod prepare;
+mod progress;
 mod region;
 pub mod routes;
 pub mod screen;
+mod upgrade;
 mod virtualization;
 
 use crate::i18n::tr;
@@ -29,6 +32,7 @@ use serde::Serialize;
 
 use self::adb::Adb;
 use self::machine::{Closed, Graphics, Job, Machine};
+use self::progress::{Progress, Stage};
 use self::screen::Screen;
 use crate::server::db;
 use crate::server::library::store::{self, App};
@@ -70,6 +74,10 @@ struct State {
     step: &'static str,
     /// The bytes downloaded and the total, while it downloads.
     download: Option<(u64, u64)>,
+    /// Changing Android for a newer one.
+    upgrading: bool,
+    /// While it opens an app.
+    progress: Option<Progress>,
     /// The app that is open, or the one that was wanted.
     package: Option<String>,
     error: Option<String>,
@@ -80,6 +88,8 @@ static STATE: Mutex<State> = Mutex::new(State {
     phase: Phase::Off,
     step: "",
     download: None,
+    upgrading: false,
+    progress: None,
     package: None,
     error: None,
     running: None,
@@ -99,6 +109,9 @@ pub struct Status {
     phase: Phase,
     step: &'static str,
     download: Option<(u64, u64)>,
+    upgrading: bool,
+    /// What is done of opening the app, from 0 to 1, and the seconds left.
+    progress: Option<(f64, u64)>,
     package: Option<String>,
     name: Option<String>,
     error: Option<String>,
@@ -111,13 +124,15 @@ pub struct Status {
 }
 
 pub fn status() -> anyhow::Result<Status> {
-    let (phase, step, download, package, error, password, graphics) = {
+    let (phase, step, download, upgrading, progress, package, error, password, graphics) = {
         let state = state();
         let running = state.running.as_ref();
         (
             state.phase,
             state.step,
             state.download,
+            state.upgrading,
+            state.progress.as_ref().map(|p| p.get(state.download)),
             state.package.clone(),
             state.error.clone(),
             running.map(|running| running.machine.password.clone()),
@@ -133,6 +148,8 @@ pub fn status() -> anyhow::Result<Status> {
         phase,
         step,
         download,
+        upgrading,
+        progress: progress.filter(|_| phase == Phase::Starting),
         name: app.map(|app| app.name),
         package,
         error,
@@ -183,6 +200,7 @@ pub fn launch(package: &str) -> anyhow::Result<()> {
         );
         state.phase = Phase::Starting;
         state.step = tr!("droid.desktop.step.opening");
+        state.progress = None;
         state.error = None;
     }
     tracing::info!("[Android] Se abre {}.", app.package);
@@ -190,12 +208,18 @@ pub fn launch(package: &str) -> anyhow::Result<()> {
         let _one = WORK.lock().await;
         let result = open(&app).await;
         let mut state = state();
+        state.upgrading = false;
         // Turned off meanwhile
         if state.phase != Phase::Starting {
             return;
         }
         match result {
-            Ok(()) => state.phase = Phase::Ready,
+            Ok(()) => {
+                state.phase = Phase::Ready;
+                if let Some((stage, took)) = state.progress.take().and_then(|p| p.end()) {
+                    progress::remember(stage, took);
+                }
+            }
             Err(e) => {
                 tracing::error!("[Android] {}: {e:#}", app.package);
                 state.phase = Phase::Failed;
@@ -210,6 +234,20 @@ fn step(text: &'static str) {
     let mut state = state();
     state.step = text;
     state.download = None;
+}
+
+/// The same, with its part of the progress.
+fn stage(stage: Stage, text: &'static str) {
+    step(text);
+    let ended = state().progress.as_mut().and_then(|p| p.enter(stage));
+    if let Some((stage, took)) = ended {
+        progress::remember(stage, took);
+    }
+}
+
+fn plan(stages: &[Stage]) {
+    let new = Progress::new(stages);
+    state().progress = Some(new);
 }
 
 /// Leaves the work halfway if Android is turned off meanwhile.
@@ -227,13 +265,37 @@ async fn unless_off<T>(work: impl Future<Output = anyhow::Result<T>>) -> anyhow:
 
 /// The first time: downloading everything and preparing it.
 async fn get_ready() -> anyhow::Result<()> {
-    step(tr!("droid.desktop.step.downloading"));
-    unless_off(prepare::download(|done, total| {
-        state().download = Some((done, total));
-    }))
-    .await?;
-    step(tr!("droid.desktop.step.preparing"));
+    stage(Stage::Download, tr!("droid.desktop.step.downloading"));
+    unless_off(prepare::download(false, downloading)).await?;
+    stage(Stage::Prepare, tr!("droid.desktop.step.preparing"));
     unless_off(prepare::unpack()).await
+}
+
+fn downloading(done: u64, total: u64) {
+    state().download = Some((done, total));
+}
+
+/// Puts the new Android in place of the one in use. Without a connection or room in the disk, the old one is good enough.
+async fn get_new() -> anyhow::Result<()> {
+    state().upgrading = true;
+    stage(Stage::Download, tr!("droid.desktop.step.downloadingNew"));
+    unless_off(prepare::download(true, downloading)).await?;
+    stage(Stage::Upgrade, tr!("droid.desktop.step.upgrading"));
+    let new = async {
+        unless_off(prepare::android()).await?;
+        upgrade::apply().await
+    };
+    let result = new.await;
+    if result.is_err() {
+        upgrade::undo().await?;
+        if state().phase == Phase::Starting {
+            upgrade::reject();
+        }
+    }
+    if result.is_ok() || state().phase == Phase::Starting {
+        prepare::clean().await;
+    }
+    result
 }
 
 /// The graphics card, unless it was already seen that this computer can't with this emulator.
@@ -247,16 +309,21 @@ fn best_graphics() -> Graphics {
 
 async fn open(app: &App) -> anyhow::Result<()> {
     let previous = state().package.replace(app.package.clone());
-    let running = start().await?;
+    let missing = if installed_version(&app.package)?.as_ref() == Some(&app.sha256) {
+        [].as_slice()
+    } else {
+        &[Stage::Install]
+    };
+    let running = start(&[missing, &[Stage::Open]].concat()).await?;
     let adb = &running.adb;
 
     uninstall_removed(adb).await?;
     if installed_version(&app.package)?.as_ref() != Some(&app.sha256) {
-        step(tr!("droid.desktop.step.installing"));
+        stage(Stage::Install, tr!("droid.desktop.step.installing"));
         install(adb, app).await?;
     }
 
-    step(tr!("droid.desktop.step.opening"));
+    stage(Stage::Open, tr!("droid.desktop.step.opening"));
     if let Some(previous) = previous.filter(|p| *p != app.package && is_plain(p)) {
         let _ = adb.shell(&format!("am force-stop {previous}")).await;
     }
@@ -287,18 +354,44 @@ async fn open(app: &App) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Android, started if it was off.
-async fn start() -> anyhow::Result<Arc<Running>> {
+/// Android, started if it was off. `then`: what comes after, for the progress.
+async fn start(then: &[Stage]) -> anyhow::Result<Arc<Running>> {
     let current = state().running.clone();
     if let Some(running) = current {
         if running.machine.is_running().await {
+            plan(then);
             return Ok(running);
         }
         state().running = None;
     }
 
+    upgrade::recover().await?;
+    let before: &[Stage] = if !prepare::installed() {
+        &[Stage::Download, Stage::Prepare, Stage::FirstStart]
+    } else if upgrade::outdated() {
+        &[Stage::Download, Stage::Upgrade, Stage::FirstStart]
+    } else if upgrade::pending() || !machine::has_device() {
+        &[Stage::FirstStart]
+    } else {
+        &[Stage::Start]
+    };
+    plan(&[before, then].concat());
     if !prepare::installed() {
         get_ready().await?;
+    }
+    if upgrade::outdated()
+        && let Err(e) = get_new().await
+    {
+        // Turned off meanwhile
+        if state().phase != Phase::Starting {
+            return Err(e);
+        }
+        tracing::warn!("[Android] No se puede poner el nuevo: {e:#}");
+        plan(&[&[Stage::Start], then].concat());
+        state().upgrading = false;
+    }
+    if upgrade::pending() {
+        return start_new().await;
     }
     step(tr!("droid.desktop.step.preparing"));
     let mut limit = BOOT_LIMIT;
@@ -306,6 +399,44 @@ async fn start() -> anyhow::Result<Arc<Running>> {
         db::with(|db| db.execute("DELETE FROM android_apps", []))?;
         limit = FIRST_BOOT_LIMIT;
     }
+    boot_best(limit).await
+}
+
+/// The first time of a new Android in place of another. If it doesn't work, back to the old one.
+async fn start_new() -> anyhow::Result<Arc<Running>> {
+    state().upgrading = true;
+    let result = async {
+        let running = boot_best(FIRST_BOOT_LIMIT).await?;
+        if let Err(e) = upgrade::check(&running.adb).await {
+            running.machine.finish(Duration::ZERO).await;
+            state().running = None;
+            return Err(e);
+        }
+        Ok(running)
+    };
+    match result.await {
+        Ok(running) => {
+            if let Err(e) = upgrade::finish().await {
+                tracing::warn!("[Android] Queda el anterior: {e:#}");
+            }
+            tracing::info!("[Android] Actualizado.");
+            Ok(running)
+        }
+        // Turned off meanwhile: it goes on the next time
+        Err(e) if state().phase != Phase::Starting => Err(e),
+        Err(e) => {
+            tracing::error!("[Android] El nuevo no funciona, vuelve el anterior: {e:#}");
+            step(tr!("droid.desktop.step.preparing"));
+            upgrade::undo().await?;
+            upgrade::reject();
+            state().upgrading = false;
+            boot_best(BOOT_LIMIT).await
+        }
+    }
+}
+
+/// With the graphics card, or else with the processor.
+async fn boot_best(limit: Duration) -> anyhow::Result<Arc<Running>> {
     if best_graphics() == Graphics::Processor {
         return boot(Graphics::Processor, limit).await;
     }
@@ -341,8 +472,13 @@ async fn boot(graphics: Graphics, limit: Duration) -> anyhow::Result<Arc<Running
             tr!("droid.desktop.android.turnedOff")
         );
         state.running = Some(running.clone());
-        state.step = tr!("droid.desktop.step.starting");
     }
+    let kind = if limit == FIRST_BOOT_LIMIT {
+        Stage::FirstStart
+    } else {
+        Stage::Start
+    };
+    stage(kind, tr!("droid.desktop.step.starting"));
 
     let ready = async {
         let booted = "getprop sys.boot_completed";
@@ -389,7 +525,7 @@ async fn watch(running: Arc<Running>) {
     }
 }
 
-/// What this computer decides: its keyboard, its time zone and its language.
+/// What this computer decides: its keyboard, its time zone and the language of the app.
 async fn set_up(adb: &Adb) -> anyhow::Result<()> {
     // Without its welcome assistant, only seen the first time
     adb.shell(
@@ -418,14 +554,30 @@ async fn set_up(adb: &Adb) -> anyhow::Result<()> {
     if let Some(zone) = region::time_zone() {
         adb.shell(&format!("cmd alarm set-timezone {zone}")).await?;
     }
-    // Changing the language takes a while: only if it is another one
-    if let Some(locale) = region::locale()
-        && adb.shell("cmd locale get-device-locale").await? != locale
-    {
+    set_language(adb).await
+}
+
+/// Changing it takes a while: only if it is another one.
+async fn set_language(adb: &Adb) -> anyhow::Result<()> {
+    let locale = region::locale();
+    if adb.shell("cmd locale get-device-locale").await? != locale {
         adb.shell(&format!("cmd locale set-device-locale {locale}"))
             .await?;
     }
     Ok(())
+}
+
+/// The app is in another language: Android too, now if it is on or else when it starts.
+pub fn language_changed() {
+    tokio::spawn(async {
+        let _one = WORK.lock().await;
+        let running = state().running.clone();
+        if let Some(running) = running
+            && let Err(e) = set_language(&running.adb).await
+        {
+            tracing::warn!("[Android] No se pudo cambiar el idioma: {e:#}");
+        }
+    });
 }
 
 // ── The apps in Android ──────────────────────────────────────────────────────────────────────────────────────────────

@@ -67,13 +67,24 @@ fn is_current(folder: &str, package: &Package) -> bool {
         .is_ok_and(|version| version == package.sha256)
 }
 
-/// Whether everything is in this computer.
-pub fn installed() -> bool {
-    has_system() && is_current("emulator", &EMULATOR) && is_current("adb", &ADB)
+/// Whether the Android of this version of Wavyn is the one in this computer.
+pub fn has_new_system() -> bool {
+    has_system() && is_current("system", &ANDROID)
 }
 
-/// Downloads what is missing. `progress` receives the bytes downloaded and the total.
-pub async fn download(progress: impl Fn(u64, u64)) -> anyhow::Result<()> {
+/// Whether Android has to be downloaded to start. If there is an older one in use, it works until the new one replaces it
+/// (upgrade.rs).
+fn needs_system() -> bool {
+    !has_system() || (!has_new_system() && !machine::has_device())
+}
+
+/// Whether everything is in this computer.
+pub fn installed() -> bool {
+    !needs_system() && is_current("emulator", &EMULATOR) && is_current("adb", &ADB)
+}
+
+/// Downloads what is missing, and `upgrade`, the new Android. `progress` receives the bytes downloaded and the total.
+pub async fn download(upgrade: bool, progress: impl Fn(u64, u64)) -> anyhow::Result<()> {
     let mut missing = Vec::new();
     if !is_current("emulator", &EMULATOR) {
         missing.push(&EMULATOR);
@@ -81,7 +92,7 @@ pub async fn download(progress: impl Fn(u64, u64)) -> anyhow::Result<()> {
     if !is_current("adb", &ADB) {
         missing.push(&ADB);
     }
-    if !has_system() {
+    if upgrade || needs_system() {
         tokio::fs::create_dir_all(directory()).await?;
         let free = files::free_disk(&directory()).unwrap_or(u64::MAX);
         anyhow::ensure!(
@@ -125,11 +136,17 @@ pub async fn unpack() -> anyhow::Result<()> {
         })
         .await?;
     }
-    if !has_system() {
+    if needs_system() {
         android().await?;
+        replace(&directory().join("system.new"), &system()).await?;
     }
-    let _ = tokio::fs::remove_dir_all(downloads()).await;
+    clean().await;
     Ok(())
+}
+
+/// The downloads aren't needed anymore.
+pub async fn clean() {
+    let _ = tokio::fs::remove_dir_all(downloads()).await;
 }
 
 async fn program(
@@ -148,12 +165,24 @@ async fn replace(new: &Path, folder: &Path) -> anyhow::Result<()> {
     if folder.exists() {
         tokio::fs::remove_dir_all(folder).await?;
     }
-    tokio::fs::rename(new, folder).await?;
+    move_to(new, folder).await
+}
+
+/// The programs that have just ended, and the antivirus, can still have the files open for a moment.
+pub async fn move_to(from: &Path, to: &Path) -> anyhow::Result<()> {
+    let mut attempt = 0;
+    while let Err(e) = tokio::fs::rename(from, to).await {
+        attempt += 1;
+        if attempt == 20 {
+            return Err(e).with_context(|| from.display().to_string());
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
     Ok(())
 }
 
-/// The disks of Android, in `system.new` until they are ready.
-async fn android() -> anyhow::Result<()> {
+/// The disks of Android, ready to use, in `system.new`.
+pub async fn android() -> anyhow::Result<()> {
     let folder = directory().join("system.new");
     let _ = tokio::fs::remove_dir_all(&folder).await;
     download::extract(downloaded(&ANDROID), folder.clone(), |path| {
@@ -173,50 +202,48 @@ async fn android() -> anyhow::Result<()> {
     tokio::fs::remove_file(folder.join("efi_vars.fd")).await?;
 
     let recovery = tokio::fs::read(downloaded(&RECOVERY)).await?;
-    write(RECOVERY_PARTITION, recovery).await?;
-    write(MISC, TO_RECOVERY.to_vec()).await?;
-    let persist = folder.join("persist.img");
-    machine::image(&[
-        "convert",
-        "-O",
-        "raw",
-        "--image-opts",
-        &part(PERSIST, PERSIST_SIZE),
-        "system.new/persist.img",
-    ])
-    .await?;
-    let data = tokio::fs::read(&persist).await?;
-    tokio::fs::remove_file(&persist).await?;
+    let disk = format!("system.new/{}", DISKS[0]);
+    write(&disk, RECOVERY_PARTITION, recovery).await?;
+    write(&disk, MISC, TO_RECOVERY.to_vec()).await?;
+    let data = read(&disk, PERSIST, PERSIST_SIZE).await?;
     let options = [("android_insecure_adb", "1"), ("grub_timeout", "0")];
     let (at, data) = set_grub(data, &options).context("grubenv")?;
-    write(PERSIST + at, data).await?;
+    write(&disk, PERSIST + at, data).await?;
 
     in_recovery().await?;
     tokio::fs::write(folder.join("version"), ANDROID.sha256).await?;
-    replace(&folder, &system()).await
+    Ok(())
 }
 
-/// A part of the disk of Android, for `qemu-img`.
-fn part(offset: u64, size: u64) -> String {
+/// A part of a disk, for `qemu-img`.
+fn part(disk: &str, offset: u64, size: u64) -> String {
     format!(
         "driver=raw,offset={offset},size={size},file.driver=qcow2,file.file.driver=file,\
-         file.file.filename=system.new/{}",
-        DISKS[0]
+         file.file.filename={disk}"
     )
 }
 
-async fn write(offset: u64, mut data: Vec<u8>) -> anyhow::Result<()> {
+pub async fn read(disk: &str, offset: u64, size: u64) -> anyhow::Result<Vec<u8>> {
+    let part = part(disk, offset, size);
+    machine::image(&["convert", "-O", "raw", "--image-opts", &part, "part.img"]).await?;
+    let file = directory().join("part.img");
+    let data = tokio::fs::read(&file).await?;
+    tokio::fs::remove_file(&file).await?;
+    Ok(data)
+}
+
+pub async fn write(disk: &str, offset: u64, mut data: Vec<u8>) -> anyhow::Result<()> {
     data.resize(data.len().next_multiple_of(4096), 0);
-    let file = directory().join("system.new").join("part.img");
+    let file = directory().join("part.img");
     tokio::fs::write(&file, &data).await?;
     machine::image(&[
         "convert",
         "-n",
         "-f",
         "raw",
-        "system.new/part.img",
+        "part.img",
         "--target-image-opts",
-        &part(offset, data.len() as u64),
+        &part(disk, offset, data.len() as u64),
     ])
     .await?;
     tokio::fs::remove_file(&file).await?;

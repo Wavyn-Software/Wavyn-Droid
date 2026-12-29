@@ -20,6 +20,8 @@ pub const AUTO_OPEN_BROWSER: &str = "application.auto_open_browser";
 pub const CHECK_APPS: &str = "library.check_updates";
 /// The emulator (its SHA-256) that didn't work with the graphics card of this computer.
 pub const WITHOUT_CARD: &str = "android.without_card";
+/// The Android (its SHA-256) that didn't work in this computer in place of the one it had (android/upgrade.rs).
+pub const REJECTED_ANDROID: &str = "android.rejected";
 
 #[derive(Serialize)]
 pub struct Setting {

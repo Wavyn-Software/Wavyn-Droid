@@ -29,7 +29,13 @@ Ejecuta aplicaciones de Android en Windows para usarlas como fuentes de vídeo e
 
 Pulsa una aplicación para abrirla dentro de la ventana. La primera vez, Wavyn descarga el Android que necesita (1,3 GB) y lo
 prepara solo en unos minutos; hacen falta 8 GB libres. Después, ese Android oculto se inicia en medio minuto y usa unos
-2,3 GB de RAM hasta que vuelves al inicio, pulsas **Apagar** o cierras Wavyn; los datos de las aplicaciones se conservan.
+2,3 GB de RAM hasta que vuelves al inicio, pulsas **Apagar** o cierras Wavyn; los datos de las aplicaciones se conservan. Una
+barra dice cuánto falta, según lo que ha tardado otras veces en tu PC.
+
+Si una versión de Wavyn trae un Android más nuevo, se pone al abrir una aplicación, sin perder las que tienes ni sus datos. Si
+algo falla, vuelve el que tenías.
+
+El emulador cede el paso a los demás programas, en el procesador y en la gráfica, para no molestar en mitad de un directo.
 
 Las aplicaciones se dibujan con la tarjeta gráfica, a 1080×1920. Si la tuya no es compatible, Wavyn usa el procesador, a
 900×1600.
@@ -41,9 +47,9 @@ En la misma pantalla puedes elegir móvil o tableta, girarla y copiar los enlace
 
 Los dos enlaces son siempre los mismos y muestran la aplicación que se esté ejecutando.
 
-El idioma y la zona horaria son los de Windows. Ese Android es [LineageOS](https://lineageos.org/), sin servicios de Google:
-las aplicaciones que dependen de ellos pueden fallar. Necesita la virtualización activada en la BIOS y la característica de
-Windows «Plataforma del hipervisor de Windows»; si falta algo, la aplicación dice qué activar.
+El idioma es el de Wavyn, y la zona horaria, la de Windows. Ese Android es [LineageOS](https://lineageos.org/), sin servicios
+de Google: las aplicaciones que dependen de ellos pueden fallar. Necesita la virtualización activada en la BIOS y la
+característica de Windows «Plataforma del hipervisor de Windows»; si falta algo, la aplicación dice qué activar.
 
 Si algo falla, en los ajustes puedes crear un informe con los datos del PC y los últimos registros. No se envía solo.
 
@@ -125,6 +131,10 @@ Changelog-en: feat(chat): 7TV emotes in the Multi Chat
 Para cambiar el emulador, edita `emulator/` y sube una etiqueta `emulator-<versión de QEMU>-<número>`: GitHub Actions lo
 compila y lo publica con sus fuentes. La aplicación usa el que está apuntado, con su SHA-256, en
 `desktop/src/server/android/download.rs`.
+
+Para cambiar la versión de Android, apunta ahí el ZIP y la recuperación nuevos (`ANDROID` y `RECOVERY`) y revisa en
+`prepare.rs` dónde están las particiones y `product`, que cambia de tamaño entre versiones. Pruébalo sobre un Android con
+aplicaciones antes de publicarlo: es lo que tendrá todo el mundo.
 
 `pnpm desktop:dist` integra `dev` en `main`, crea el instalador, lo sube y avisa a las aplicaciones abiertas. Usa las
 variables de `.env.example`, que van en `.env`.

@@ -62,14 +62,6 @@
     align-items: center;
     gap: 10px;
   }
-
-  &__version {
-    @include pill;
-
-    padding: 5px 10px;
-    font-size: 11px;
-    text-decoration: none;
-  }
 }
 
 .home-section {
