@@ -1,6 +1,8 @@
 //! The Android the apps run in. It is never seen as such: it starts hidden with the first app that is opened, and the pages
 //! show only its screen.
 //!
+//! - `download`: the emulator and Android itself, the first time.
+//! - `prepare`: leaving Android ready to take orders, also the first time.
 //! - `machine`: the virtual machine (QEMU).
 //! - `adb`: the orders to Android.
 //! - `screen`: the size and the position of the device, for each app.
@@ -9,7 +11,9 @@
 //! - `routes`: its API (/api/android), with the screen for the pages.
 
 mod adb;
+mod download;
 mod machine;
+mod prepare;
 mod region;
 pub mod routes;
 pub mod screen;
@@ -24,10 +28,11 @@ use rusqlite::params;
 use serde::Serialize;
 
 use self::adb::Adb;
-use self::machine::{Job, Machine};
+use self::machine::{Closed, Graphics, Job, Machine};
 use self::screen::Screen;
 use crate::server::db;
 use crate::server::library::store::{self, App};
+use crate::server::settings;
 
 /// What is installed in Android, with the version of the library it came from. The ones that are no longer in the library
 /// stay here until they are uninstalled.
@@ -37,6 +42,8 @@ pub const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS android_apps (
     );";
 
 const BOOT_LIMIT: Duration = Duration::from_secs(180);
+/// The first time, Android prepares its own things: three times slower.
+const FIRST_BOOT_LIMIT: Duration = Duration::from_secs(600);
 const POWER_OFF_LIMIT: Duration = Duration::from_secs(25);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
@@ -61,6 +68,8 @@ struct State {
     phase: Phase,
     /// What it is doing, for the user.
     step: &'static str,
+    /// The bytes downloaded and the total, while it downloads.
+    download: Option<(u64, u64)>,
     /// The app that is open, or the one that was wanted.
     package: Option<String>,
     error: Option<String>,
@@ -70,6 +79,7 @@ struct State {
 static STATE: Mutex<State> = Mutex::new(State {
     phase: Phase::Off,
     step: "",
+    download: None,
     package: None,
     error: None,
     running: None,
@@ -88,6 +98,7 @@ pub struct Status {
     installed: bool,
     phase: Phase,
     step: &'static str,
+    download: Option<(u64, u64)>,
     package: Option<String>,
     name: Option<String>,
     error: Option<String>,
@@ -100,30 +111,34 @@ pub struct Status {
 }
 
 pub fn status() -> anyhow::Result<Status> {
-    let (phase, step, package, error, password) = {
+    let (phase, step, download, package, error, password, graphics) = {
         let state = state();
         let running = state.running.as_ref();
         (
             state.phase,
             state.step,
+            state.download,
             state.package.clone(),
             state.error.clone(),
             running.map(|running| running.machine.password.clone()),
+            running.map(|running| running.machine.graphics),
         )
     };
+    let side = graphics.unwrap_or_else(best_graphics).side();
     let app = package.as_deref().map(store::find).transpose()?.flatten();
     let screen = package.as_deref().map(screen::of).transpose()?;
     let screen = screen.unwrap_or_default();
     Ok(Status {
-        installed: machine::installed(),
+        installed: prepare::installed(),
         phase,
         step,
+        download,
         name: app.map(|app| app.name),
         package,
         error,
         screen,
-        size: screen.size(),
-        side: screen::SIDE,
+        size: screen.size(side),
+        side,
         password: password.filter(|_| phase == Phase::Ready),
     })
 }
@@ -133,7 +148,8 @@ pub fn diagnostics() -> Vec<String> {
     let state = state();
     let mut lines = vec![
         format!("Virtualización: {:?}", virtualization::check()),
-        format!("Android descargado: {}", machine::installed()),
+        format!("Android descargado: {}", prepare::installed()),
+        format!("Dibuja con: {:?}", best_graphics()),
         format!("Android: {:?} {}", state.phase, state.step),
     ];
     lines.extend(
@@ -153,7 +169,6 @@ fn screen_port() -> Option<u16> {
 
 /// Opens an app of the library, starting Android if it is off. It returns at once: `status` says how it goes.
 pub fn launch(package: &str) -> anyhow::Result<()> {
-    anyhow::ensure!(machine::installed(), tr!("droid.desktop.android.missing"));
     virtualization::ensure()?;
     let app = store::get(package)?;
     anyhow::ensure!(
@@ -192,7 +207,42 @@ pub fn launch(package: &str) -> anyhow::Result<()> {
 }
 
 fn step(text: &'static str) {
-    state().step = text;
+    let mut state = state();
+    state.step = text;
+    state.download = None;
+}
+
+/// Leaves the work halfway if Android is turned off meanwhile.
+async fn unless_off<T>(work: impl Future<Output = anyhow::Result<T>>) -> anyhow::Result<T> {
+    let off = async {
+        while state().phase == Phase::Starting {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+    };
+    tokio::select! {
+        result = work => result,
+        () = off => anyhow::bail!(tr!("droid.desktop.android.turnedOff")),
+    }
+}
+
+/// The first time: downloading everything and preparing it.
+async fn get_ready() -> anyhow::Result<()> {
+    step(tr!("droid.desktop.step.downloading"));
+    unless_off(prepare::download(|done, total| {
+        state().download = Some((done, total));
+    }))
+    .await?;
+    step(tr!("droid.desktop.step.preparing"));
+    unless_off(prepare::unpack()).await
+}
+
+/// The graphics card, unless it was already seen that this computer can't with this emulator.
+fn best_graphics() -> Graphics {
+    if settings::get(settings::WITHOUT_CARD).as_deref() == Some(download::EMULATOR.sha256) {
+        Graphics::Processor
+    } else {
+        Graphics::Card
+    }
 }
 
 async fn open(app: &App) -> anyhow::Result<()> {
@@ -210,7 +260,7 @@ async fn open(app: &App) -> anyhow::Result<()> {
     if let Some(previous) = previous.filter(|p| *p != app.package && is_plain(p)) {
         let _ = adb.shell(&format!("am force-stop {previous}")).await;
     }
-    let screen = screen::of(&app.package)?.commands();
+    let screen = screen::of(&app.package)?.commands(running.machine.graphics.side());
     adb.shell(&format!(
         "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; {screen}"
     ))
@@ -247,13 +297,36 @@ async fn start() -> anyhow::Result<Arc<Running>> {
         state().running = None;
     }
 
+    if !prepare::installed() {
+        get_ready().await?;
+    }
     step(tr!("droid.desktop.step.preparing"));
+    let mut limit = BOOT_LIMIT;
     if machine::prepare().await? {
         db::with(|db| db.execute("DELETE FROM android_apps", []))?;
+        limit = FIRST_BOOT_LIMIT;
     }
+    if best_graphics() == Graphics::Processor {
+        return boot(Graphics::Processor, limit).await;
+    }
+    match boot(Graphics::Card, limit).await {
+        Err(e) if state().phase == Phase::Starting => {
+            tracing::warn!("[Android] No funciona con la tarjeta gráfica: {e:#}");
+            let running = boot(Graphics::Processor, limit).await?;
+            // If it closed, the reason was the card: the next time, without trying. If not, this computer may be busy
+            if e.is::<Closed>() {
+                settings::set_logged(settings::WITHOUT_CARD, download::EMULATOR.sha256);
+            }
+            Ok(running)
+        }
+        result => result,
+    }
+}
+
+async fn boot(graphics: Graphics, limit: Duration) -> anyhow::Result<Arc<Running>> {
     let started = std::time::Instant::now();
     let job = Job::new()?;
-    let machine = Machine::start(&job).await?;
+    let machine = Machine::start(&job, "device", graphics).await?;
     let adb = Adb::start(&job, machine.adb_port)?;
     let running = Arc::new(Running {
         machine,
@@ -272,8 +345,11 @@ async fn start() -> anyhow::Result<Arc<Running>> {
     }
 
     let ready = async {
-        running.machine.skip_menu().await;
-        running.adb.wait(&running.machine, BOOT_LIMIT).await?;
+        let booted = "getprop sys.boot_completed";
+        running
+            .adb
+            .wait(&running.machine, limit, booted, "1")
+            .await?;
         set_up(&running.adb).await
     };
     if let Err(e) = ready.await {
@@ -281,7 +357,10 @@ async fn start() -> anyhow::Result<Arc<Running>> {
         state().running = None;
         return Err(e);
     }
-    tracing::info!("[Android] Listo en {} s.", started.elapsed().as_secs());
+    tracing::info!(
+        "[Android] Listo en {} s ({graphics:?}).",
+        started.elapsed().as_secs()
+    );
     tokio::spawn(watch(running.clone()));
     Ok(running)
 }
@@ -312,12 +391,28 @@ async fn watch(running: Arc<Running>) {
 
 /// What this computer decides: its keyboard, its time zone and its language.
 async fn set_up(adb: &Adb) -> anyhow::Result<()> {
-    // The one on the screen only gets in the way, and loses keys while it opens
-    adb.shell("settings put secure show_ime_with_hard_keyboard 0")
-        .await?;
-    // Without the animations between screens: they only make it slower
+    // Without its welcome assistant, only seen the first time
     adb.shell(
-        "settings put global window_animation_scale 0; settings put global transition_animation_scale 0",
+        "[ \"$(settings get global device_provisioned)\" = 1 ] || { \
+         pm disable-user --user 0 org.lineageos.setupwizard; \
+         settings put secure user_setup_complete 1; \
+         settings put global device_provisioned 1; }",
+    )
+    .await?;
+    // The keyboard on the screen only gets in the way, and loses keys while it opens. The animations between screens only
+    // make it slower. And nothing over the app: neither the circle where it is touched, nor the bars of Android, nor its
+    // notifications
+    adb.shell(
+        "settings put secure show_ime_with_hard_keyboard 0; \
+         settings put global window_animation_scale 0; \
+         settings put global transition_animation_scale 0; \
+         settings put system show_touches 0; \
+         settings put global override_desktop_mode_features 0; \
+         content insert --uri content://lineagesettings/system \
+         --bind name:s:navigation_bar_hint --bind value:s:0; \
+         cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural; \
+         cmd statusbar send-disable-flag clock system-icons notification-icons notification-peek \
+         statusbar-expansion",
     )
     .await?;
     if let Some(zone) = region::time_zone() {
@@ -367,8 +462,11 @@ async fn install(adb: &Adb, app: &App) -> anyhow::Result<()> {
         .context(tr!("droid.desktop.android.cantInstall"))?;
     for file in data {
         let to = format!("/sdcard/Android/obb/{}/", app.package);
-        adb.push(&file, &to)
-            .await
+        let copy = async {
+            adb.shell(&format!("mkdir -p {to}")).await?;
+            adb.push(&file, &to).await
+        };
+        copy.await
             .context(tr!("droid.desktop.android.cantCopyData"))?;
     }
     db::with(|db| {
@@ -446,7 +544,8 @@ pub async fn set_screen(package: &str, screen: Screen) -> anyhow::Result<()> {
     if state().package.as_deref() == Some(package)
         && let Ok(running) = ready()
     {
-        running.adb.shell(&screen.commands()).await?;
+        let side = running.machine.graphics.side();
+        running.adb.shell(&screen.commands(side)).await?;
     }
     Ok(())
 }

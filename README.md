@@ -12,8 +12,7 @@ Ejecuta aplicaciones de Android en Windows para usarlas como fuentes de vídeo e
 </div>
 
 > [!NOTE]
-> En desarrollo: las aplicaciones ya se ejecutan y se ven en OBS, pero el instalador todavía no incluye el Android que
-> necesitan.
+> En desarrollo: las aplicaciones ya se ejecutan y se ven en OBS, pero todavía no hay una versión publicada para todos.
 
 ## Aplicaciones
 
@@ -28,9 +27,14 @@ Ejecuta aplicaciones de Android en Windows para usarlas como fuentes de vídeo e
 
 ### Ejecutarlas y llevarlas a OBS
 
-Pulsa una aplicación para abrirla dentro de la ventana. Por debajo se inicia un Android oculto (algo más de medio minuto la
-primera vez) que usa unos 1,6 GB de RAM hasta que pulsas **Apagar** o cierras Wavyn; los datos de las aplicaciones se conservan. En la misma pantalla puedes elegir móvil o
-tableta, girarla y copiar los enlaces para OBS:
+Pulsa una aplicación para abrirla dentro de la ventana. La primera vez, Wavyn descarga el Android que necesita (1,3 GB) y lo
+prepara solo en unos minutos; hacen falta 8 GB libres. Después, ese Android oculto se inicia en medio minuto y usa unos
+1,5 GB de RAM hasta que pulsas **Apagar** o cierras Wavyn; los datos de las aplicaciones se conservan.
+
+Las aplicaciones se dibujan con la tarjeta gráfica, a 1080×1920. Si la tuya no es compatible, Wavyn usa el procesador, a
+900×1600.
+
+En la misma pantalla puedes elegir móvil o tableta, girarla y copiar los enlaces para OBS:
 
 -   **Overlay**: solo la imagen, sin fondo. Es para una fuente de navegador.
 -   **Panel**: con los controles. Es para un panel de navegador personalizado.
@@ -71,8 +75,8 @@ parte de Rust se vuelve a compilar sola.
 
 Con la variable `WAVYN_BACKEND_URL` se usa otro servidor en vez del publicado.
 
-Para ejecutar aplicaciones hacen falta QEMU con adb y los discos de Android en `%LOCALAPPDATA%\Wavyn-Droid\Android`
-(`emulator` y `system`). Todavía no se descargan solos.
+El Android y su emulador se guardan en `%LOCALAPPDATA%\Wavyn-Droid\Android`. Borrar `device` lo deja como nuevo; borrar la
+carpeta entera hace que se descargue otra vez.
 
 ### Cómo está hecha
 
@@ -83,6 +87,7 @@ Para ejecutar aplicaciones hacen falta QEMU con adb y los discos de Android en `
 | `desktop/src/server/`         | El servidor, dentro del mismo exe: la API (`/api`, puerto 5210) y la base de datos SQLite. |
 | `desktop/src/server/library/` | La biblioteca: importar aplicaciones, la tienda y sus versiones.                           |
 | `desktop/src/server/android/` | El Android oculto: la máquina virtual (QEMU), sus órdenes (adb) y su pantalla (VNC).       |
+| `emulator/`                   | La receta del emulador: un QEMU reducido, con sus arreglos.                                |
 | `installer/`                  | El instalador de NSIS.                                                                     |
 
 Los componentes comunes con las demás aplicaciones están en [Wavyn-Core](https://github.com/Wavyn-Software/Wavyn-Core).
@@ -113,6 +118,10 @@ feat(chat): emotes de 7TV en el Multi Chat
 Changelog-en: feat(chat): 7TV emotes in the Multi Chat
 ```
 
+Para cambiar el emulador, edita `emulator/` y sube una etiqueta `emulator-<versión de QEMU>-<número>`: GitHub Actions lo
+compila y lo publica con sus fuentes. La aplicación usa el que está apuntado, con su SHA-256, en
+`desktop/src/server/android/download.rs`.
+
 `pnpm desktop:dist` integra `dev` en `main`, crea el instalador, lo sube y avisa a las aplicaciones abiertas. Usa las
 variables de `.env.example`, que van en `.env`.
 
@@ -121,3 +130,12 @@ variables de `.env.example`, que van en `.env`.
 ## Licencia
 
 [GPL-3.0](LICENSE). El nombre y el logo de Wavyn no están incluidos.
+
+Lo que Wavyn descarga la primera vez tiene sus propias licencias y viene de estas páginas:
+
+-   **Android**: [LineageOS](https://lineageos.org/), en la
+    [compilación para máquinas virtuales de jqssun](https://github.com/jqssun/android-lineage-qemu). Wavyn no la reparte ni tiene
+    relación con LineageOS, que es una marca de sus dueños.
+-   **adb**: las [herramientas de Android de Google](https://developer.android.com/tools/releases/platform-tools).
+-   **Emulador**: [QEMU](https://www.qemu.org/) (GPL-2.0) y sus bibliotecas. Sus licencias van dentro, y sus fuentes, junto a él en
+    las [releases](https://github.com/Wavyn-Software/Wavyn-Droid/releases) de este repositorio.

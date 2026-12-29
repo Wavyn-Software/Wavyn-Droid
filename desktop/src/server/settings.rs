@@ -18,6 +18,8 @@ pub const LANGUAGE: &str = "application.language";
 pub const AUTO_OPEN_BROWSER: &str = "application.auto_open_browser";
 /// Looking for new versions of the apps of the library on its own.
 pub const CHECK_APPS: &str = "library.check_updates";
+/// The emulator (its SHA-256) that didn't work with the graphics card of this computer.
+pub const WITHOUT_CARD: &str = "android.without_card";
 
 #[derive(Serialize)]
 pub struct Setting {

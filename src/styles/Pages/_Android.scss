@@ -54,6 +54,11 @@ body:has(.android-page--overlay) {
 
   &__square {
     position: absolute;
+
+    // Android no dibuja el puntero, y noVNC oculta el de Windows porque espera el suyo
+    canvas {
+      cursor: default !important;
+    }
   }
 }
 

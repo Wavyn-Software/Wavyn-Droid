@@ -19,40 +19,32 @@ use windows::Win32::System::JobObjects::{
     SetInformationJobObject,
 };
 
-use super::screen::SIDE;
 use crate::server::paths;
 
-/// In MB.
-const MEMORY: u32 = 1536;
+/// In MB. With less, it isn't smooth.
+const MEMORY: u32 = 1280;
+/// Drawing with the processor needs more, and so does the Android prepared by hand, from before prepare.rs: it doesn't
+/// compress its memory.
+const MORE_MEMORY: u32 = 1536;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-/// Android draws its screen with the processor: with fewer it isn't smooth. Two thirds of the ones of the computer.
-fn processors() -> usize {
-    let all = std::thread::available_parallelism().map_or(4, |count| count.get());
-    (all * 2 / 3).clamp(4, 8).min(all)
-}
-
 /// The streaming and the games go first.
 const BELOW_NORMAL_PRIORITY: u32 = 0x4000;
 
-const DISKS: [&str; 2] = ["vda.qcow2", "vdb.qcow2"];
+pub const DISKS: [&str; 2] = ["vda.qcow2", "vdb.qcow2"];
+/// The memory of the firmware.
+pub const VARIABLES: &str = "vars.fd";
 
-/// %LOCALAPPDATA%\Wavyn-Droid\Android: `emulator` (QEMU and adb), `system` (Android ready to use, it never changes) and
+/// %LOCALAPPDATA%\Wavyn-Droid\Android: `emulator` (QEMU), `adb`, `system` (Android ready to use, it never changes) and
 /// `device` (what changes over it: the apps and their data).
-fn directory() -> PathBuf {
+///
+/// QEMU works in it, with relative paths: it doesn't understand the ones with accents, like the name of a user.
+pub fn directory() -> PathBuf {
     paths::local().join("Android")
 }
 
-pub fn program(name: &str) -> PathBuf {
+fn program(name: &str) -> PathBuf {
     directory().join("emulator").join("bin").join(name)
-}
-
-pub fn installed() -> bool {
-    let system = directory().join("system");
-    ["qemu-system-x86_64.exe", "qemu-img.exe", "adb.exe"]
-        .iter()
-        .all(|name| program(name).is_file())
-        && DISKS.iter().all(|disk| system.join(disk).is_file())
 }
 
 pub fn command(program: &Path) -> Command {
@@ -64,6 +56,24 @@ pub fn command(program: &Path) -> Command {
     command
 }
 
+/// Runs `qemu-img`, with the paths from `directory()`.
+pub async fn image(arguments: &[&str]) -> anyhow::Result<()> {
+    let output = command(&program("qemu-img.exe"))
+        .current_dir(directory())
+        .args(arguments)
+        .output()
+        .await?;
+    anyhow::ensure!(
+        output.status.success(),
+        "{}",
+        tr!(
+            "droid.desktop.android.cantPrepare",
+            error = String::from_utf8_lossy(&output.stderr).trim()
+        )
+    );
+    Ok(())
+}
+
 /// Creates the disks of the device if there are none. Returns whether they are new.
 pub async fn prepare() -> anyhow::Result<bool> {
     let (system, device) = (directory().join("system"), directory().join("device"));
@@ -71,22 +81,13 @@ pub async fn prepare() -> anyhow::Result<bool> {
         return Ok(false);
     }
     tokio::fs::create_dir_all(&device).await?;
-    tokio::fs::copy(system.join("vars.fd"), device.join("vars.fd")).await?;
+    tokio::fs::copy(system.join(VARIABLES), device.join(VARIABLES)).await?;
     for disk in DISKS {
-        let output = command(&program("qemu-img.exe"))
-            .args(["create", "-q", "-f", "qcow2", "-F", "qcow2", "-b"])
-            .arg(system.join(disk))
-            .arg(device.join(disk))
-            .output()
-            .await?;
-        anyhow::ensure!(
-            output.status.success(),
-            "{}",
-            tr!(
-                "droid.desktop.android.cantPrepare",
-                error = String::from_utf8_lossy(&output.stderr).trim()
-            )
-        );
+        let (base, new) = (format!("../system/{disk}"), format!("device/{disk}"));
+        image(&[
+            "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", &base, &new,
+        ])
+        .await?;
     }
     Ok(true)
 }
@@ -138,11 +139,52 @@ pub fn free_port() -> std::io::Result<u16> {
         .map(|address| address.port())
 }
 
+/// QEMU has closed by itself, with its reason.
+#[derive(Debug)]
+pub struct Closed(String);
+
+impl std::fmt::Display for Closed {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Closed {}
+
+/// What Android draws with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Graphics {
+    /// The graphics card, through ANGLE.
+    Card,
+    /// The processor: much slower, but it works in any computer.
+    Processor,
+}
+
+impl Graphics {
+    /// The side of the square of the screen: Full HD if it is cheap.
+    pub fn side(self) -> u32 {
+        match self {
+            Self::Card => 1920,
+            Self::Processor => 1600,
+        }
+    }
+
+    /// Drawing with the processor needs more: two thirds of the ones of the computer.
+    fn processors(self) -> usize {
+        let all = std::thread::available_parallelism().map_or(4, |count| count.get());
+        match self {
+            Self::Card => 4.min(all),
+            Self::Processor => (all * 2 / 3).clamp(4, 8).min(all),
+        }
+    }
+}
+
 pub struct Machine {
     child: tokio::sync::Mutex<Child>,
     orders: tokio::sync::Mutex<WriteHalf<NamedPipeClient>>,
     /// What QEMU complained about.
     errors: Arc<Mutex<String>>,
+    pub graphics: Graphics,
     pub adb_port: u16,
     pub screen_port: u16,
     /// Of the screen, new each time.
@@ -150,9 +192,8 @@ pub struct Machine {
 }
 
 impl Machine {
-    pub async fn start(job: &Job) -> anyhow::Result<Self> {
-        let device = directory().join("device");
-        let share = directory().join("emulator").join("share").join("qemu");
+    /// `folder`: the one of its disks, inside `directory()`.
+    pub async fn start(job: &Job, folder: &str, graphics: Graphics) -> anyhow::Result<Self> {
         // Of the orders: only this process knows its name
         let pipe = format!("wavyn-droid-{}", uuid::Uuid::new_v4().simple());
         let (adb_port, screen_port) = (free_port()?, free_port()?);
@@ -160,40 +201,44 @@ impl Machine {
         let display = screen_port
             .checked_sub(5900)
             .context(tr!("droid.desktop.android.noPorts"))?;
-        // A comma separates the options of QEMU: in a path it goes twice
-        let path = |path: PathBuf| path.to_string_lossy().replace(',', ",,");
-        let disk = |name: &str| path(device.join(name));
-        let firmware = path(share.join("edk2-x86_64-code.fd"));
+        // The rules of this Android only let the apps use the card in a few slots: 1, 2, 3 and 1e
+        let side = graphics.side();
+        let screen = format!("xres={side},yres={side},addr=0x1e");
+        let prepared = directory().join("system").join("version").is_file();
+        let memory = if prepared && graphics == Graphics::Card {
+            MEMORY
+        } else {
+            MORE_MEMORY
+        };
 
         let mut command = command(&program("qemu-system-x86_64.exe"));
         command
-            .arg("-L")
-            .arg(&share)
+            .current_dir(directory())
+            // ANGLE uses Direct3D unless told otherwise: with this emulator, slower than the processor
+            .env("ANGLE_DEFAULT_PLATFORM", "gl")
+            .args(["-L", "emulator/share/qemu"])
             .args(["-name", "Wavyn - Droid", "-nodefaults", "-no-user-config"])
             .args(["-accel", "whpx", "-machine", "q35", "-cpu", "max"])
             .args([
                 "-smp",
-                &processors().to_string(),
+                &graphics.processors().to_string(),
                 "-m",
-                &MEMORY.to_string(),
+                &memory.to_string(),
                 "-vga",
                 "none",
             ])
-            .arg("-drive")
-            .arg(format!(
-                "if=pflash,unit=0,format=raw,readonly=on,file={firmware}"
-            ))
-            .arg("-drive")
-            .arg(format!(
-                "if=pflash,unit=1,format=raw,file={}",
-                disk("vars.fd")
-            ));
+            .args([
+                "-drive",
+                "if=pflash,unit=0,format=raw,readonly=on,file=emulator/share/qemu/edk2-x86_64-code.fd",
+                "-drive",
+                &format!("if=pflash,unit=1,format=raw,file={folder}/{VARIABLES}"),
+            ]);
         for (index, id) in ["vda", "vdb"].iter().enumerate() {
             command
                 .arg("-drive")
                 .arg(format!(
-                    "if=none,id={id},format=qcow2,file={}",
-                    disk(DISKS[index])
+                    "if=none,id={id},format=qcow2,file={folder}/{}",
+                    DISKS[index]
                 ))
                 .arg("-device")
                 .arg(format!("virtio-blk-pci,drive={id},bootindex={index}"));
@@ -208,8 +253,15 @@ impl Machine {
             .args(["-device", "usb-tablet,bus=usb.0"])
             .args(["-device", "usb-kbd,bus=usb.0"])
             .args(["-device", "virtio-rng-pci"])
-            .arg("-device")
-            .arg(format!("virtio-gpu-pci,xres={SIDE},yres={SIDE}"))
+            .args(match graphics {
+                Graphics::Card => vec![
+                    "-device".into(),
+                    format!("virtio-gpu-gl-pci,{screen}"),
+                    "-display".into(),
+                    "egl-headless".into(),
+                ],
+                Graphics::Processor => vec!["-device".into(), format!("virtio-gpu-pci,{screen}")],
+            })
             // Several pages show it at once: the window, a dock of OBS, an overlay
             .arg("-vnc")
             .arg(format!(
@@ -231,7 +283,7 @@ impl Machine {
             errors.clone(),
             false,
         ));
-        let (answers, orders) = tokio::io::split(open_pipe(&pipe).await?);
+        let (answers, orders) = tokio::io::split(open_pipe(&pipe, &mut child, &errors).await?);
         tokio::spawn(read(answers, errors.clone(), true));
 
         // VNC only uses 8 characters
@@ -240,6 +292,7 @@ impl Machine {
             orders: tokio::sync::Mutex::new(orders),
             child: tokio::sync::Mutex::new(child),
             errors,
+            graphics,
             adb_port,
             screen_port,
             password,
@@ -258,34 +311,6 @@ impl Machine {
         Ok(())
     }
 
-    /// The menu it starts with waits several seconds for a key.
-    pub async fn skip_menu(&self) {
-        let enter = json!({ "keys": [{ "type": "qcode", "data": "ret" }] });
-        for _ in 0..20 {
-            if self.order("send-key", enter.clone()).await.is_err() {
-                return;
-            }
-            tokio::time::sleep(Duration::from_millis(300)).await;
-        }
-    }
-
-    /// Touches a point of the square.
-    pub async fn tap(&self, x: u32, y: u32) -> anyhow::Result<()> {
-        let axis = |name: &str, at: u32| json!({ "type": "abs", "data": { "axis": name, "value": at * 0x7fff / SIDE } });
-        let button =
-            |down: bool| json!({ "type": "btn", "data": { "down": down, "button": "left" } });
-        for events in [
-            json!([axis("x", x), axis("y", y)]),
-            json!([button(true)]),
-            json!([button(false)]),
-        ] {
-            self.order("input-send-event", json!({ "events": events }))
-                .await?;
-            tokio::time::sleep(Duration::from_millis(150)).await;
-        }
-        Ok(())
-    }
-
     pub async fn is_running(&self) -> bool {
         matches!(self.child.lock().await.try_wait(), Ok(None))
     }
@@ -295,15 +320,13 @@ impl Machine {
         if self.is_running().await {
             return Ok(());
         }
-        let errors = self.errors.lock().unwrap_or_else(|e| e.into_inner());
-        let errors = errors.trim();
-        if errors.to_lowercase().contains("whpx") {
-            anyhow::bail!(
-                "{}",
-                tr!("droid.desktop.android.noVirtualization", errors = errors)
-            );
-        }
-        anyhow::bail!("{} {errors}", tr!("droid.desktop.android.closed"))
+        Err(closed(&self.errors))
+    }
+
+    /// Closes it, with what it had to write to its disks already written.
+    pub async fn close(&self) {
+        let _ = self.order("quit", json!({})).await;
+        self.finish(Duration::from_secs(20)).await;
     }
 
     /// Waits for it to turn off by itself; if it doesn't, closes it.
@@ -316,12 +339,32 @@ impl Machine {
     }
 }
 
+/// It is no longer running: why.
+fn closed(errors: &Mutex<String>) -> anyhow::Error {
+    let errors = errors.lock().unwrap_or_else(|e| e.into_inner());
+    let errors = errors.trim();
+    if errors.to_lowercase().contains("whpx") {
+        return anyhow::anyhow!(
+            "{}",
+            tr!("droid.desktop.android.noVirtualization", errors = errors)
+        );
+    }
+    Closed(format!("{} {errors}", tr!("droid.desktop.android.closed"))).into()
+}
+
 /// QEMU creates it when it starts.
-async fn open_pipe(name: &str) -> anyhow::Result<NamedPipeClient> {
+async fn open_pipe(
+    name: &str,
+    child: &mut Child,
+    errors: &Mutex<String>,
+) -> anyhow::Result<NamedPipeClient> {
     let path = format!(r"\\.\pipe\{name}");
     for _ in 0..100 {
         if let Ok(pipe) = ClientOptions::new().open(&path) {
             return Ok(pipe);
+        }
+        if !matches!(child.try_wait(), Ok(None)) {
+            return Err(closed(errors));
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }

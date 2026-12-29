@@ -1,14 +1,12 @@
 //! The screen of the Android: a phone or a tablet, upright or on its side, chosen for each app.
 //!
-//! The screen of the virtual machine is a square (`SIDE`) with the one of the device in the middle, so it changes without
+//! The screen of the virtual machine is a square (`machine::Graphics::side`) with the one of the device in the middle, so it changes without
 //! starting Android again. The page shows only that part (src/components/Android/AndroidScreen.tsx).
 
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::server::db;
-
-pub const SIDE: u32 = 1600;
 
 pub const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS app_screens (
         package TEXT PRIMARY KEY REFERENCES apps(package) ON DELETE CASCADE,
@@ -30,24 +28,25 @@ pub struct Screen {
 }
 
 impl Screen {
-    pub fn size(self) -> (u32, u32) {
+    /// In a square with this side.
+    pub fn size(self, side: u32) -> (u32, u32) {
         let short = match self.device {
-            Device::Phone => 900,
-            Device::Tablet => 1000,
+            Device::Phone => side * 9 / 16,
+            Device::Tablet => side * 10 / 16,
         };
         if self.landscape {
-            (SIDE, short)
+            (side, short)
         } else {
-            (short, SIDE)
+            (short, side)
         }
     }
 
     /// The commands that leave Android with this screen, whatever the app asks for.
-    pub fn commands(self) -> String {
-        let (width, height) = self.size();
+    pub fn commands(self, side: u32) -> String {
+        let (width, height) = self.size(side);
         let density = match self.device {
-            Device::Phone => 400,
-            Device::Tablet => 267,
+            Device::Phone => side / 4,
+            Device::Tablet => side / 6,
         };
         format!(
             "wm size {width}x{height}; wm density {density}; wm user-rotation lock 0; \
@@ -87,10 +86,11 @@ mod tests {
     fn it_always_fits_in_the_square() {
         for device in [Device::Phone, Device::Tablet] {
             for landscape in [false, true] {
-                let (width, height) = Screen { device, landscape }.size();
-                assert!(width <= SIDE && height <= SIDE);
+                let (width, height) = Screen { device, landscape }.size(1600);
+                assert!(width <= 1600 && height <= 1600);
                 assert_eq!(width > height, landscape);
             }
         }
+        assert_eq!(Screen::default().size(1920), (1080, 1920));
     }
 }

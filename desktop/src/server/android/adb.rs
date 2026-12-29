@@ -8,9 +8,35 @@ use std::time::{Duration, Instant};
 
 use tokio::process::Child;
 
-use super::machine::{self, Job, Machine};
+use super::machine::{self, Job, Machine, directory};
 
 const SECOND: Duration = Duration::from_secs(1);
+
+fn program() -> PathBuf {
+    directory().join("adb").join("adb.exe")
+}
+
+/// The key of this computer, that Android trusts (prepare.rs); the public one is next to it.
+pub fn key() -> PathBuf {
+    directory().join("adbkey")
+}
+
+pub async fn create_key() -> anyhow::Result<()> {
+    if key().is_file() && key().with_extension("pub").is_file() {
+        return Ok(());
+    }
+    let output = machine::command(&program())
+        .arg("keygen")
+        .arg(key())
+        .output()
+        .await?;
+    anyhow::ensure!(
+        output.status.success(),
+        "adb: {}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    Ok(())
+}
 
 pub struct Adb {
     port: String,
@@ -22,7 +48,8 @@ pub struct Adb {
 impl Adb {
     pub fn start(job: &Job, device_port: u16) -> anyhow::Result<Self> {
         let port = machine::free_port()?.to_string();
-        let server = machine::command(&machine::program("adb.exe"))
+        let server = machine::command(&program())
+            .env("ADB_VENDOR_KEYS", key())
             .args(["-P", &port, "nodaemon", "server"])
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -36,7 +63,7 @@ impl Adb {
     }
 
     async fn run(&self, arguments: &[&OsStr], limit: Duration) -> anyhow::Result<String> {
-        let output = machine::command(&machine::program("adb.exe"))
+        let output = machine::command(&program())
             .args(["-P", &self.port, "-s", &self.device])
             .args(arguments)
             .output();
@@ -61,8 +88,14 @@ impl Adb {
             .await
     }
 
-    /// Waits for Android to be ready to open apps.
-    pub async fn wait(&self, machine: &Machine, limit: Duration) -> anyhow::Result<()> {
+    /// Waits until a command answers what is expected.
+    pub async fn wait(
+        &self,
+        machine: &Machine,
+        limit: Duration,
+        command: &str,
+        expected: &str,
+    ) -> anyhow::Result<()> {
         let started = Instant::now();
         let mut last = String::new();
         let mut failures = 0;
@@ -74,8 +107,8 @@ impl Adb {
                 tr!("droid.desktop.android.tooSlow")
             );
             let _ = self.quick(&["connect", &self.device]).await;
-            match self.quick(&["shell", "getprop sys.boot_completed"]).await {
-                Ok(value) if value == "1" => return Ok(()),
+            match self.quick(&["shell", command]).await {
+                Ok(value) if value == expected => return Ok(()),
                 Ok(_) => {}
                 Err(e) => {
                     let reason = e.to_string();
@@ -83,14 +116,9 @@ impl Adb {
                         tracing::info!("[Android] {reason}");
                         last.clone_from(&reason);
                     }
-                    let unauthorized = reason.contains("unauthorized");
-                    if unauthorized {
-                        accept(machine).await?;
-                        tokio::time::sleep(SECOND).await;
-                    }
                     // It needs a few seconds to introduce itself; if the connection was made too early, it never does
                     failures += 1;
-                    if unauthorized || failures % 6 == 0 {
+                    if failures % 6 == 0 {
                         let _ = self.quick(&["disconnect", &self.device]).await;
                     }
                 }
@@ -120,11 +148,4 @@ impl Adb {
             .await
             .map(|_| ())
     }
-}
-
-/// The first time, Android asks on its screen whether this computer can give it orders: «always» and «allow». The prepared
-/// disk shows it always in the same place.
-async fn accept(machine: &Machine) -> anyhow::Result<()> {
-    machine.tap(390, 681).await?;
-    machine.tap(849, 800).await
 }

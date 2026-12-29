@@ -1,6 +1,6 @@
 // src/components/Android/AndroidPlayer.tsx
 
-import { t } from "@wavyn/core/i18n";
+import { formatNumber, t } from "@wavyn/core/i18n";
 import { ArrowLeft, Play, Power, RotateCw, Smartphone, Tablet } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 
@@ -17,6 +17,8 @@ interface Props {
     children?: ReactNode;
 }
 
+const gigabytes = (bytes: number) => formatNumber(bytes / 1e9, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /** Una aplicación en marcha, con sus controles. */
 export default function AndroidPlayer({ package: packageName, autoStart = false, children }: Readonly<Props>) {
     const { status, run } = useAndroid();
@@ -26,6 +28,7 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
     const phase = current?.phase ?? "off";
     const busy = status?.phase === "starting" || status?.phase === "stopping";
     const ready = phase === "ready";
+    const download = status?.download;
 
     const open = () => run(t("droid.android.cantOpen"), () => AndroidService.launch(packageName));
 
@@ -93,7 +96,7 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                 <button
                     type="button"
                     className="panel-button panel-button--danger"
-                    disabled={!ready}
+                    disabled={!ready && phase !== "starting"}
                     title={t("droid.android.stopTitle")}
                     onClick={() => void run(t("droid.android.cantStop"), AndroidService.stop)}
                 >
@@ -112,8 +115,18 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                     {busy ? (
                         <>
                             <strong>{status?.step}...</strong>
-                            <ProgressBar label={status?.step ?? ""} />
-                            <span>{t("droid.android.startNote")}</span>
+                            <ProgressBar
+                                label={status?.step ?? ""}
+                                value={download ? download[0] / download[1] : undefined}
+                            />
+                            <span>
+                                {download
+                                    ? t("droid.android.downloaded", {
+                                          done: gigabytes(download[0]),
+                                          total: gigabytes(download[1])
+                                      })
+                                    : t("droid.android.startNote")}
+                            </span>
                         </>
                     ) : (
                         <>
