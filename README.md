@@ -8,7 +8,7 @@
 
 Run Android apps on Windows and use them as video sources in OBS Studio.
 
-![version](https://img.shields.io/badge/version-0.5.0-blue?style=for-the-badge&logo=github)
+![version](https://img.shields.io/badge/version-0.5.1-blue?style=for-the-badge&logo=github)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green?style=for-the-badge)](LICENSE)
 
 </div>

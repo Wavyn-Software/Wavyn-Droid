@@ -8,7 +8,7 @@
 
 Ejecuta aplicaciones de Android en Windows para usarlas como fuentes de vídeo en OBS Studio.
 
-![version](https://img.shields.io/badge/version-0.5.0-blue?style=for-the-badge&logo=github)
+![version](https://img.shields.io/badge/version-0.5.1-blue?style=for-the-badge&logo=github)
 [![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-green?style=for-the-badge)](../../LICENSE)
 
 </div>
