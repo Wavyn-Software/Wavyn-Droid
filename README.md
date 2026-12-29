@@ -29,7 +29,7 @@ Ejecuta aplicaciones de Android en Windows para usarlas como fuentes de vídeo e
 
 Pulsa una aplicación para abrirla dentro de la ventana. La primera vez, Wavyn descarga el Android que necesita (1,3 GB) y lo
 prepara solo en unos minutos; hacen falta 8 GB libres. Después, ese Android oculto se inicia en medio minuto y usa unos
-1,5 GB de RAM hasta que pulsas **Apagar** o cierras Wavyn; los datos de las aplicaciones se conservan.
+2,3 GB de RAM hasta que vuelves al inicio, pulsas **Apagar** o cierras Wavyn; los datos de las aplicaciones se conservan.
 
 Las aplicaciones se dibujan con la tarjeta gráfica, a 1080×1920. Si la tuya no es compatible, Wavyn usa el procesador, a
 900×1600.
@@ -38,6 +38,8 @@ En la misma pantalla puedes elegir móvil o tableta, girarla y copiar los enlace
 
 -   **Overlay**: solo la imagen, sin fondo. Es para una fuente de navegador.
 -   **Panel**: con los controles. Es para un panel de navegador personalizado.
+
+Los dos enlaces son siempre los mismos y muestran la aplicación que se esté ejecutando.
 
 El idioma y la zona horaria son los de Windows. Ese Android es [LineageOS](https://lineageos.org/), sin servicios de Google:
 las aplicaciones que dependen de ellos pueden fallar. Necesita la virtualización activada en la BIOS y la característica de

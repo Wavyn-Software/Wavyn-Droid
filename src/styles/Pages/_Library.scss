@@ -80,7 +80,7 @@
   }
 }
 
-// La tarjeta ejecuta la aplicación; al pasar por encima (o con el teclado) salen sus dos botones, uno sobre otro.
+// La tarjeta ejecuta la aplicación; al pasar por encima (o con el teclado) salen sus dos botones, solo con el icono, uno sobre otro.
 .app-item {
   position: relative;
 
@@ -97,10 +97,9 @@
 
     .panel-button {
       min-height: 0;
+      width: 28px;
       height: 26px;
-      justify-content: flex-start;
-      padding: 0 9px;
-      font-size: 11px;
+      padding: 0;
     }
   }
 
@@ -112,7 +111,7 @@
 
     // El sitio de los botones
     .app-card {
-      padding-right: 122px;
+      padding-right: 48px;
     }
 
     .app-card__update {

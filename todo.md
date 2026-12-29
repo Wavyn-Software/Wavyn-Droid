@@ -2,16 +2,14 @@
 
 ## Lo primero
 
--   [ ] Iniciar sesión en Nintendo dentro de la aplicación y comprobar que aparece **Zelda Notes**. No hay servicios de Google
-    y no se sabe si los exige. Si no funciona, el resto pierde sentido.
+-   [ ] Comprobar que aparece **Zelda Notes** con una cuenta de Nintendo vinculada a una consola. Iniciar sesión ya funciona, sin
+    servicios de Google.
 -   [ ] Probar el panel y el overlay en OBS de verdad (solo se han probado en un navegador).
 
 ## Que funcione en cualquier PC
 
 -   [ ] Probar con gráficas de AMD e Intel. Solo se ha probado con NVIDIA. Si el emulador se cierra con la gráfica, Wavyn pasa
     solo al procesador y lo recuerda; si se queda colgado, la siguiente vez lo vuelve a intentar.
--   [ ] Desplegar server-backend: las rutas de Droid (versión, instalador y changelog) ya están hechas; hasta entonces, la
-    búsqueda de actualizaciones falla.
 
 ## Mejoras
 
@@ -31,5 +29,7 @@ Al desplazarse por una lista, con 1280 MB (i9-11900KF y RTX 3070 Ti). «Lentas»
 
 -   ANGLE usa Direct3D si no se le dice otra cosa, y ahí el arranque tiene parones de 9 segundos. Con Vulkan, QEMU se cierra.
 -   La ranura PCI `addr=0x1e` es imprescindible: SELinux solo deja leer los datos de la gráfica en las ranuras 1, 2, 3 y 1e.
+-   Con 1280 MB, Android cerraba la aplicación de Nintendo mientras se iniciaba sesión en el navegador (error 2817-0115). Con
+    2048 MB cierra 5 procesos en vez de 15, y QEMU ocupa unos 2,3 GB en vez de 1,5.
 -   Sin `android_zram=1` (memoria comprimida), con 1280 MB va a tirones.
 -   No se puede guardar el estado de Android para que arranque antes: QEMU no lo permite con el hipervisor de Windows.

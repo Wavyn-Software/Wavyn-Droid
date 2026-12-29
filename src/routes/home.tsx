@@ -301,19 +301,21 @@ export default function HomePage() {
                                     <button
                                         type="button"
                                         className="panel-button"
+                                        title={t("droid.home.details")}
+                                        aria-label={t("droid.home.details")}
                                         onClick={() => setSelected(app.package)}
                                     >
-                                        <Info size={12} />
-                                        {t("droid.home.details")}
+                                        <Info size={14} />
                                     </button>
 
                                     <button
                                         type="button"
                                         className="panel-button panel-button--danger"
+                                        title={t("droid.home.uninstall")}
+                                        aria-label={t("droid.home.uninstall")}
                                         onClick={() => setRemoving(app)}
                                     >
-                                        <Trash2 size={12} />
-                                        {t("droid.home.uninstall")}
+                                        <Trash2 size={14} />
                                     </button>
                                 </div>
                             </li>

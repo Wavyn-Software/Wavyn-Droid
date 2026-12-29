@@ -10,7 +10,8 @@ import useAndroid from "@/hooks/useAndroid";
 import AndroidService from "@/services/AndroidService";
 
 interface Props {
-    package: string;
+    /** Sin ella, la que se esté ejecutando. */
+    package?: string;
     /** Abrirla al entrar, sin pulsar nada. */
     autoStart?: boolean;
     /** Más botones de la barra. */
@@ -20,20 +21,19 @@ interface Props {
 const gigabytes = (bytes: number) => formatNumber(bytes / 1e9, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Una aplicación en marcha, con sus controles. */
-export default function AndroidPlayer({ package: packageName, autoStart = false, children }: Readonly<Props>) {
+export default function AndroidPlayer({ package: wanted, autoStart = false, children }: Readonly<Props>) {
     const { status, run } = useAndroid();
     const startedRef = useRef(false);
 
-    const current = status?.package === packageName ? status : null;
+    const packageName = wanted ?? (status?.phase === "off" ? null : status?.package);
+    const current = packageName && status?.package === packageName ? status : null;
     const phase = current?.phase ?? "off";
     const busy = status?.phase === "starting" || status?.phase === "stopping";
     const ready = phase === "ready";
     const download = status?.download;
 
-    const open = () => run(t("droid.android.cantOpen"), () => AndroidService.launch(packageName));
-
     useEffect(() => {
-        if (!autoStart || startedRef.current || !status || busy) return;
+        if (!autoStart || !packageName || startedRef.current || !status || busy) return;
         startedRef.current = true;
         if (!ready) void run(t("droid.android.cantOpen"), () => AndroidService.launch(packageName));
     }, [autoStart, busy, packageName, ready, run, status]);
@@ -57,7 +57,7 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                     {t("droid.android.back")}
                 </button>
 
-                {screen && (
+                {packageName && screen && (
                     <>
                         <button
                             type="button"
@@ -132,15 +132,21 @@ export default function AndroidPlayer({ package: packageName, autoStart = false,
                         <>
                             {phase === "failed" && <div className="notice">{current?.error}</div>}
 
-                            <button
-                                type="button"
-                                className="panel-button panel-button--primary"
-                                disabled={!status}
-                                onClick={() => void open()}
-                            >
-                                <Play size={14} />
-                                {phase === "failed" ? t("error.retry") : t("droid.android.run")}
-                            </button>
+                            {packageName ? (
+                                <button
+                                    type="button"
+                                    className="panel-button panel-button--primary"
+                                    disabled={!status}
+                                    onClick={() =>
+                                        void run(t("droid.android.cantOpen"), () => AndroidService.launch(packageName))
+                                    }
+                                >
+                                    <Play size={14} />
+                                    {phase === "failed" ? t("error.retry") : t("droid.android.run")}
+                                </button>
+                            ) : (
+                                status && <span>{t("droid.android.nothingRunning")}</span>
+                            )}
                         </>
                     )}
                 </div>

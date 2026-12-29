@@ -21,11 +21,8 @@ use windows::Win32::System::JobObjects::{
 
 use crate::server::paths;
 
-/// In MB. With less, it isn't smooth.
-const MEMORY: u32 = 1280;
-/// Drawing with the processor needs more, and so does the Android prepared by hand, from before prepare.rs: it doesn't
-/// compress its memory.
-const MORE_MEMORY: u32 = 1536;
+/// In MB. With 1280, Android closed the app while its session was being started in the browser, and it was lost.
+const MEMORY: u32 = 2048;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// The streaming and the games go first.
@@ -204,12 +201,6 @@ impl Machine {
         // The rules of this Android only let the apps use the card in a few slots: 1, 2, 3 and 1e
         let side = graphics.side();
         let screen = format!("xres={side},yres={side},addr=0x1e");
-        let prepared = directory().join("system").join("version").is_file();
-        let memory = if prepared && graphics == Graphics::Card {
-            MEMORY
-        } else {
-            MORE_MEMORY
-        };
 
         let mut command = command(&program("qemu-system-x86_64.exe"));
         command
@@ -223,7 +214,7 @@ impl Machine {
                 "-smp",
                 &graphics.processors().to_string(),
                 "-m",
-                &memory.to_string(),
+                &MEMORY.to_string(),
                 "-vga",
                 "none",
             ])

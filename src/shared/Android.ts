@@ -31,9 +31,8 @@ export interface AndroidStatus {
 }
 
 /** Una aplicación en marcha. En `?app=`: con puntos en la ruta parecería un archivo. */
-const appPath = (page: string) => (packageName: string) => `/${page}?${new URLSearchParams({ app: packageName })}`;
+export const runPath = (packageName: string) => `/run?${new URLSearchParams({ app: packageName })}`;
 
-export const runPath = appPath("run");
-/** Los enlaces para OBS. */
-export const panelPath = appPath("panel");
-export const overlayPath = appPath("overlay");
+/** Los enlaces para OBS: muestran la aplicación abierta, sea la que sea. */
+export const PANEL_PATH = "/panel";
+export const OVERLAY_PATH = "/overlay";
