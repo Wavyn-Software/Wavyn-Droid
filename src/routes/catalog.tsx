@@ -7,6 +7,7 @@ import { useState } from "react";
 import PageHeader from "@wavyn/core/components/Layout/PageHeader";
 
 import type { Route } from "./+types/catalog";
+import { TUTORIALS } from "@/lib/tutorials";
 import { storePage } from "@/shared/Store";
 
 export const meta: Route.MetaFunction = () => [{ title: `${t("droid.catalog.title")} · Wavyn - Droid` }];
@@ -20,6 +21,7 @@ export default function CatalogPage() {
             <PageHeader
                 title={t("droid.catalog.title")}
                 subtitle={t("droid.catalog.subtitle")}
+                tutorial={TUTORIALS.catalog}
             />
 
             <form
