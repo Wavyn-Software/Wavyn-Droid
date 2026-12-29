@@ -5,10 +5,12 @@ import { House, MonitorPlay, PanelRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useBlocker, useSearchParams } from "react-router";
 
+import Tutorial from "@wavyn/core/components/Tutorial/Tutorial";
 import { useToast } from "@wavyn/core/toast/ToastContext";
 
 import AndroidPlayer from "@/components/Android/AndroidPlayer";
 import { errorMessage } from "@/lib/format";
+import { TUTORIALS } from "@/lib/tutorials";
 import AndroidService from "@/services/AndroidService";
 import { OVERLAY_PATH, PANEL_PATH } from "@/shared/Android";
 
@@ -27,9 +29,7 @@ export default function RunPage() {
         leavingRef.current = true;
 
         void AndroidService.stop()
-            .catch((error: unknown) =>
-                toast.error({ title: t("droid.android.cantStop"), message: errorMessage(error) })
-            )
+            .catch((error: unknown) => toast.error({ title: t("droid.android.cantStop"), message: errorMessage(error) }))
             .then(() => home.proceed());
     }, [home, toast]);
 
@@ -60,6 +60,7 @@ export default function RunPage() {
                 <button
                     type="button"
                     className="panel-button"
+                    data-tutorial="overlay"
                     title={t("droid.run.overlayTitle")}
                     onClick={() => void copy(OVERLAY_PATH, t("droid.run.overlayCopied"))}
                 >
@@ -70,12 +71,15 @@ export default function RunPage() {
                 <button
                     type="button"
                     className="panel-button"
+                    data-tutorial="panel"
                     title={t("droid.run.panelTitle")}
                     onClick={() => void copy(PANEL_PATH, t("droid.run.panelCopied"))}
                 >
                     <PanelRight size={14} />
                     {t("droid.run.copyPanel")}
                 </button>
+
+                <Tutorial tutorial={TUTORIALS.run} />
             </AndroidPlayer>
         </main>
     );

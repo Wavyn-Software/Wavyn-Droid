@@ -71,6 +71,7 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
                     type="button"
                     className="panel-button"
                     disabled={!ready}
+                    data-tutorial="controls"
                     title={t("droid.android.backTitle")}
                     onClick={() => void run(t("droid.android.cantGoBack"), AndroidService.back)}
                 >
@@ -118,6 +119,7 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
                     type="button"
                     className="panel-button panel-button--danger"
                     disabled={!ready && phase !== "starting"}
+                    data-tutorial="stop"
                     title={t("droid.android.stopTitle")}
                     onClick={() => void run(t("droid.android.cantStop"), AndroidService.stop)}
                 >

@@ -5,11 +5,14 @@ import { FolderPlus, Info, LayoutGrid, PackageOpen, Play, Power, RefreshCw, Sear
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
+import Tutorial from "@wavyn/core/components/Tutorial/Tutorial";
 import VersionBadge from "@wavyn/core/components/Update/VersionBadge";
 import useAppUpdate from "@wavyn/core/hooks/useAppUpdate";
 import ConfirmModal from "@wavyn/core/components/ui/ConfirmModal";
 import Select from "@wavyn/core/components/ui/Select";
 import Skeleton from "@wavyn/core/components/ui/Skeleton";
+import useSavedState from "@wavyn/core/hooks/useSavedState";
+import { isOneOf } from "@wavyn/core/lib/savedState";
 import { useToast } from "@wavyn/core/toast/ToastContext";
 
 import AppIcon from "@/components/Library/AppIcon";
@@ -20,6 +23,7 @@ import useAndroid from "@/hooks/useAndroid";
 import useFileDrop from "@/hooks/useFileDrop";
 import useLibrary from "@/hooks/useLibrary";
 import { errorMessage, searchText } from "@/lib/format";
+import { TUTORIALS } from "@/lib/tutorials";
 import AndroidService from "@/services/AndroidService";
 import LibraryService from "@/services/LibraryService";
 import { runPath } from "@/shared/Android";
@@ -50,6 +54,8 @@ const SORTS: { value: Sort; label: string }[] = [
     }
 ];
 
+const isSort = isOneOf(SORTS.map(({ value }) => value));
+
 const COMPARE: Record<Sort, (a: LibraryApp, b: LibraryApp) => number> = {
     name: (a, b) => a.name.localeCompare(b.name, getLocale()),
     updated: (a, b) => b.updated_at - a.updated_at,
@@ -64,7 +70,7 @@ export default function HomePage() {
     const available = useAppUpdate();
 
     const [search, setSearch] = useState("");
-    const [sort, setSort] = useState<Sort>("name");
+    const [sort, setSort] = useSavedState<Sort>("wavyn.library.sort", "name", isSort);
     const [selected, setSelected] = useState<string | null>(null);
     const [removing, setRemoving] = useState<LibraryApp | null>(null);
     const [busy, setBusy] = useState(false);
@@ -136,6 +142,11 @@ export default function HomePage() {
                 </div>
 
                 <div className="home-header__actions">
+                    <Tutorial
+                        tutorial={TUTORIALS.home}
+                        ready={apps !== undefined && apps !== null}
+                    />
+
                     <VersionBadge
                         version={APP_VERSION}
                         available={available}
@@ -143,6 +154,7 @@ export default function HomePage() {
 
                     <Link
                         to="/settings"
+                        data-tutorial="settings"
                         className="panel-button"
                     >
                         <Settings size={14} />
@@ -151,6 +163,7 @@ export default function HomePage() {
 
                     <Link
                         to="/catalog"
+                        data-tutorial="catalog"
                         className="panel-button"
                     >
                         <LayoutGrid size={14} />
@@ -160,6 +173,7 @@ export default function HomePage() {
                     <button
                         type="button"
                         className="panel-button panel-button--primary"
+                        data-tutorial="add"
                         disabled={importing !== null}
                         onClick={() => inputRef.current?.click()}
                     >
