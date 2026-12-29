@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.2",
+    "type": "patch",
+    "description": "# 🔧 PATCH: versión 0.4.2\n2 cambios: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(android): Wavyn descarga y prepara solo su Android la primera vez, y las aplicaciones se dibujan con la tarjeta gráfica, a 1080×1920\n\n🔧 Mantenimiento:\n- chore(sentry): las páginas, preparadas para enviar sus errores a Sentry (apagado hasta tener su proyecto)",
+    "date": "2026-12-29",
+    "translations": {
+      "en": "# 🔧 PATCH: version 0.4.2\n2 changes: new features\n\nChanges in this version:\n\n✨ New features:\n- feat(android): Wavyn downloads and prepares its Android on its own the first time, and the apps are drawn with the graphics card, at 1080×1920\n\n🔧 Maintenance:\n- chore(sentry): the pages, ready to send their errors to Sentry (off until it has its project)"
+    }
+  },
+  {
     "version": "0.4.1",
     "type": "patch",
     "description": "# 🔧 PATCH: versión 0.4.1\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(ajustes): informe de diagnóstico para enviar si algo falla; si el PC no tiene la virtualización activada, se dice qué activar y dónde",
