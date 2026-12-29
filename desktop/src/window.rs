@@ -17,7 +17,7 @@ use tao::event_loop::EventLoopWindowTarget;
 use tao::platform::windows::IconExtWindows;
 use tao::window::{Icon, Window, WindowBuilder, WindowId};
 use wry::{
-    NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder,
+    NewWindowResponse, PageLoadEvent, RGBA, Rect, WebContext, WebView, WebViewBuilder,
     WebViewBuilderExtWindows, WebViewExtWindows,
 };
 
@@ -33,6 +33,10 @@ const DEFAULT_SIZE: PhysicalSize<u32> = PhysicalSize::new(1440, 900);
 const MIN_SIZE: PhysicalSize<u32> = PhysicalSize::new(800, 560);
 /// The bar on top of the window (logical pixels).
 const TOOLBAR_HEIGHT: f64 = 40.0;
+/// The background of the pages ($bg of @wavyn/core) and of the bar (toolbar.html), until they are drawn: WebView2 starts
+/// in white, and the window is already on screen.
+const PAGE_COLOR: RGBA = (0x08, 0x0d, 0x16, 0xff);
+const TOOLBAR_COLOR: RGBA = (0x0e, 0x16, 0x23, 0xff);
 const TOOLBAR_PAGE: &str = include_str!("toolbar.html");
 /// In every page of the window: tells the bar where it is (also the changes of route of the app, without a load).
 const NAVIGATION_SCRIPT: &str = r#"(() => {
@@ -146,6 +150,7 @@ pub fn build_window<T>(
             PhysicalSize::new(p.width.max(MIN_SIZE.width), p.height.max(MIN_SIZE.height))
         }))
         .with_maximized(placement.is_some_and(|p| p.maximized))
+        .with_background_color(PAGE_COLOR)
         .with_visible(false);
     if let Some(p) = placement {
         builder = builder.with_position(PhysicalPosition::new(p.x, p.y));
@@ -315,6 +320,7 @@ fn new_webview(context: &mut WebContext) -> WebViewBuilder<'_> {
 pub fn webview_builder<'a>(context: &'a mut WebContext, url: &str) -> WebViewBuilder<'a> {
     new_webview(context)
         .with_url(url)
+        .with_background_color(PAGE_COLOR)
         .with_new_window_req_handler(|url, _| {
             open_outside(&url);
             NewWindowResponse::Deny
@@ -494,6 +500,7 @@ impl AppWindow {
         });
         let (home, settings) = (self.home.clone(), self.toolbar.clone());
         let toolbar = new_webview(&mut self.context)
+            .with_background_color(TOOLBAR_COLOR)
             .with_html(crate::i18n::page(TOOLBAR_PAGE).replace("__CONFIG__", &config.to_string()))
             .with_ipc_handler(move |request| {
                 let (Some(page), Some(toolbar)) = (page_ref.upgrade(), toolbar_ref.upgrade())
