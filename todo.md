@@ -13,7 +13,6 @@
 
 ## Mejoras
 
--   [ ] Icono definitivo de la aplicación.
 -   [ ] Probar una aplicación real con datos aparte (OBB). La copia ya funciona, pero solo se ha probado con archivos de
     prueba.
 
