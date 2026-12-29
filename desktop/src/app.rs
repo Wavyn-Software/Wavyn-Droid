@@ -25,8 +25,8 @@ const INSTALL_PAGE_URL: &str = "http://localhost:5210/install";
 const INSTALLER_NAME: &str = "Wavyn-Droid-update.exe";
 /// The mark of an update older than this (an installation that failed, the app opened by hand later) doesn't count.
 const UPDATE_MARKER_MAX_AGE_MS: u128 = 15 * 60_000;
-/// The errors of this process. Empty: without a Sentry project of its own yet, nothing is sent.
-const SENTRY_DSN: &str = "";
+/// Where the errors of this process are sent. It isn't a secret: it only allows sending them. Empty, nothing is sent.
+const SENTRY_DSN: &str = "https://9167a30e6e474390767c42818554a247@o4512566487482368.ingest.de.sentry.io/4512682024697936";
 
 /// What the thread of the tray (the main one) is asked to do.
 #[derive(Debug)]

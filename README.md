@@ -51,6 +51,8 @@ Los ajustes se guardan en tu equipo, en `%APPDATA%\Wavyn-Droid`; las aplicacione
 `%LOCALAPPDATA%\Wavyn-Droid`. La aplicación usa el servidor de Wavyn (`bcknd.xtomanuel.dev`), cuyo código no es público, para
 buscar actualizaciones.
 
+Si la aplicación falla, envía el error a [Sentry](https://sentry.io/), con su versión y la de Windows, para poder corregirlo.
+
 ## Desarrollo
 
 Necesitas Windows, [Node.js](https://nodejs.org/), [pnpm](https://pnpm.io/), [Rust](https://rustup.rs/) y las Visual Studio

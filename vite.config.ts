@@ -1,3 +1,6 @@
+// El .env, con SENTRY_AUTH_TOKEN: Vite no lo carga antes de leer este archivo.
+import "dotenv/config";
+
 import { fileURLToPath } from "node:url";
 
 import { reactRouter } from "@react-router/dev/vite";
