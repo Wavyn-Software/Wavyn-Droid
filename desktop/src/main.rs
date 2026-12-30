@@ -23,6 +23,11 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 
 use crate::app::{App, Paths, UiEvent};
 
+/// The installer asks the open app to close, and waits for it: what is running has to be turned off well.
+pub const QUIT_ARG: &str = "--quit";
+/// The answer to it: it is closing (installer/wavyn.nsi).
+const QUITTING: i32 = 7;
+
 fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     // The copy of the exe that shows the window of the installer. It leaves nothing in the data of the app
@@ -38,6 +43,12 @@ fn main() {
     let updating = argv.iter().any(|arg| arg == "--update");
     let vite = dev && argv.iter().any(|arg| arg == "--vite");
     let paths = Paths::new(dev);
+
+    if argv.iter().any(|arg| arg == QUIT_ARG) {
+        // Without an open app there is nothing to close, and it isn't opened
+        let quitting = !instance::acquire(dev) && instance::forward(&paths.launcher, argv).is_ok();
+        std::process::exit(if quitting { QUITTING } else { 0 });
+    }
 
     let _ = std::fs::create_dir_all(&paths.logs);
     let file = tracing_appender::rolling::Builder::new()

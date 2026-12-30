@@ -411,6 +411,13 @@ impl App {
     /// Opening the app again while it runs (its shortcut, a notification): the action of the notification, or its window
     /// (brought to the front if it is open).
     pub fn second_instance(self: &Arc<Self>, argv: Vec<String>) {
+        if argv.iter().any(|arg| arg == crate::QUIT_ARG) {
+            tracing::info!("El instalador pide cerrar la aplicación.");
+            let app = self.clone();
+            // It blocks until everything is closed, and the installer waits for the answer
+            std::thread::spawn(move || app.shutdown());
+            return;
+        }
         if self.handle_protocol_args(&argv) {
             return;
         }
