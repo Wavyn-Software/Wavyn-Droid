@@ -1,6 +1,7 @@
 // src/routes/settings.tsx
 
 import { t } from "@wavyn/core/i18n";
+import ProjectLinks from "@wavyn/core/components/Update/ProjectLinks";
 import UpdateLinks from "@wavyn/core/components/Update/UpdateLinks";
 import useAppUpdate from "@wavyn/core/hooks/useAppUpdate";
 import PageHeader from "@wavyn/core/components/Layout/PageHeader";
@@ -34,6 +35,18 @@ export default function SettingsPage() {
             </section>
 
             <DiagnosticsSection />
+
+            <section className="home-section">
+                <div className="home-section__header">
+                    <h2>{t("project.title")}</h2>
+                    <p>{t("project.description")}</p>
+                </div>
+
+                <ProjectLinks
+                    repository="Wavyn-Droid"
+                    version={APP_VERSION}
+                />
+            </section>
         </main>
     );
 }

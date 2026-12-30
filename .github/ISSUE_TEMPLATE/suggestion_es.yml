@@ -1,0 +1,43 @@
+name: "💡 Sugerir una mejora (Español)"
+description: "Una idea nueva o un cambio para Wavyn - Droid"
+labels: ["enhancement"]
+body:
+    - type: markdown
+      attributes:
+          value: "Gracias por la idea. Antes, mira si [ya la ha propuesto alguien](https://github.com/Wavyn-Software/Wavyn-Droid/issues?q=is%3Aissue)."
+    - type: textarea
+      id: idea
+      attributes:
+          label: "¿Qué te gustaría?"
+      validations:
+          required: true
+    - type: textarea
+      id: why
+      attributes:
+          label: "¿Para qué te serviría?"
+          description: "Cuenta qué quieres hacer y cómo lo haces ahora."
+      validations:
+          required: true
+    - type: dropdown
+      id: area
+      attributes:
+          label: "¿En qué parte?"
+          options:
+              - "Biblioteca"
+              - "Catálogo y descargas"
+              - "Una aplicación de Android no funciona"
+              - "Android no arranca o va lento"
+              - "Imagen o panel en OBS"
+              - "Ajustes"
+              - "Instalación o actualización"
+              - "Otra"
+    - type: textarea
+      id: examples
+      attributes:
+          label: "Ejemplos"
+          description: "Capturas, dibujos u otras aplicaciones que lo hagan."
+    - type: input
+      id: version
+      attributes:
+          label: "Versión de Wavyn - Droid"
+          description: "Está en Ajustes."
