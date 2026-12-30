@@ -25,7 +25,7 @@ tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 tray-icon = "0.29.0"
 uuid = { version = "1.30.0", features = ["v4"] }
 webview2-com = "0.39"
-windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Security", "Win32_Security_Cryptography", "UI_Notifications", "Data_Xml_Dom", "Foundation", "Win32_System_Com", "Win32_Storage_FileSystem", "Win32_Globalization", "Win32_System_JobObjects", "Win32_System_Time", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Wdk_Graphics_Direct3D"] }
+windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Security", "Win32_Security_Cryptography", "UI_Notifications", "Data_Xml_Dom", "Foundation", "Win32_System_Com", "Win32_Storage_FileSystem", "Win32_Globalization", "Win32_System_JobObjects", "Win32_System_Time", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Wdk_Graphics_Direct3D", "Win32_UI_Shell_Common", "Win32_Graphics_Dwm"] }
 # The one of webview2-com
 windows-core = "0.62"
 winreg = "0.56.0"
