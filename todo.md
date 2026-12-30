@@ -6,6 +6,21 @@
     servicios de Google.
 -   [ ] Probar el panel y el overlay en OBS de verdad (solo se han probado en un navegador).
 
+## Actualizaciones, en todos los proyectos de Wavyn (Core, APP, Moderation y Droid)
+
+-   [ ] Que todas las aplicaciones de escritorio se actualicen así:
+    -   La página solo enseña el progreso de la descarga. Debajo del botón de actualizar no sale el de la instalación.
+    -   El botón de actualizar abre la ventana de la actualización (`desktop/setup.rs` de Core) y, en cuanto está en pantalla, se
+        cierra la aplicación.
+    -   Los cambios empiezan cuando el proceso de la aplicación ha terminado. Si la actualización falla, se vuelve a abrir la
+        versión que había.
+
+    Droid ya lo hace así, salvo un detalle: la ventana espera a que quede libre el puerto (`wait_for_port`, en Core) y es el
+    instalador el que espera a que termine el proceso. Falta en Core que `updater::start` pase el PID (`--pid`) y que
+    `Job::run` espere a ese proceso antes de ejecutar el instalador. Al cambiarlo hay que adaptar cada aplicación (su
+    `main.rs` lee los argumentos de `--update`) y subirles la versión de Core. Está hecho y probado en Pedidos y en la
+    Presentación de El Cohete BOOM (`desktop/src/setup.rs` y `winsys::wait_for_exit`).
+
 ## Que funcione en cualquier PC
 
 -   [ ] Probar con gráficas de AMD e Intel. Solo se ha probado con NVIDIA. Si el emulador se cierra con la gráfica, Wavyn pasa
