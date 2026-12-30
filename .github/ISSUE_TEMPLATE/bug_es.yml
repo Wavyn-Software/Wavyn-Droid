@@ -1,0 +1,78 @@
+name: "🐛 Informar de un error (Español)"
+description: "Algo no funciona en Wavyn - Droid"
+labels: ["bug"]
+body:
+    - type: markdown
+      attributes:
+          value: "Gracias por avisar. Antes, mira si [ya lo ha contado alguien](https://github.com/Wavyn-Software/Wavyn-Droid/issues?q=is%3Aissue). Esta página es pública: no pongas contraseñas, tokens ni datos personales."
+    - type: textarea
+      id: what
+      attributes:
+          label: "¿Qué ha pasado?"
+          placeholder: "Al abrir..., la aplicación..."
+      validations:
+          required: true
+    - type: textarea
+      id: expected
+      attributes:
+          label: "¿Qué esperabas que pasara?"
+    - type: textarea
+      id: steps
+      attributes:
+          label: "¿Cómo se repite?"
+          placeholder: |-
+              1. Abro...
+              2. Pulso...
+              3. Pasa...
+      validations:
+          required: true
+    - type: dropdown
+      id: frequency
+      attributes:
+          label: "¿Cada cuánto pasa?"
+          options:
+              - "Siempre"
+              - "A veces"
+              - "Solo una vez"
+    - type: dropdown
+      id: area
+      attributes:
+          label: "¿En qué parte?"
+          options:
+              - "Biblioteca"
+              - "Catálogo y descargas"
+              - "Una aplicación de Android no funciona"
+              - "Android no arranca o va lento"
+              - "Imagen o panel en OBS"
+              - "Ajustes"
+              - "Instalación o actualización"
+              - "Otra"
+      validations:
+          required: true
+    - type: input
+      id: version
+      attributes:
+          label: "Versión de Wavyn - Droid"
+          description: "Está en Ajustes."
+      validations:
+          required: true
+    - type: dropdown
+      id: windows
+      attributes:
+          label: "Versión de Windows"
+          options:
+              - "Windows 11"
+              - "Windows 10"
+      validations:
+          required: true
+    - type: textarea
+      id: screenshots
+      attributes:
+          label: "Capturas o vídeo"
+          description: "Arrástralos aquí."
+    - type: textarea
+      id: logs
+      attributes:
+          label: "Informe"
+          description: "Créalo en la aplicación, en Ajustes. Lleva los datos del equipo y los últimos registros: léelo antes de pegarlo."
+          render: text

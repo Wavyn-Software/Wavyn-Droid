@@ -1,0 +1,78 @@
+name: "🐛 Report a bug (English)"
+description: "Something doesn't work in Wavyn - Droid"
+labels: ["bug"]
+body:
+    - type: markdown
+      attributes:
+          value: "Thanks for letting us know. First, check if [someone has already reported it](https://github.com/Wavyn-Software/Wavyn-Droid/issues?q=is%3Aissue). This page is public: don't include passwords, tokens or personal data."
+    - type: textarea
+      id: what
+      attributes:
+          label: "What happened?"
+          placeholder: "When I open..., the app..."
+      validations:
+          required: true
+    - type: textarea
+      id: expected
+      attributes:
+          label: "What did you expect to happen?"
+    - type: textarea
+      id: steps
+      attributes:
+          label: "How can it be repeated?"
+          placeholder: |-
+              1. I open...
+              2. I click...
+              3. Then...
+      validations:
+          required: true
+    - type: dropdown
+      id: frequency
+      attributes:
+          label: "How often does it happen?"
+          options:
+              - "Always"
+              - "Sometimes"
+              - "Only once"
+    - type: dropdown
+      id: area
+      attributes:
+          label: "Which part?"
+          options:
+              - "Library"
+              - "Catalog and downloads"
+              - "An Android app doesn't work"
+              - "Android doesn't start or is slow"
+              - "Image or panel in OBS"
+              - "Settings"
+              - "Installation or update"
+              - "Other"
+      validations:
+          required: true
+    - type: input
+      id: version
+      attributes:
+          label: "Version of Wavyn - Droid"
+          description: "It is in the settings."
+      validations:
+          required: true
+    - type: dropdown
+      id: windows
+      attributes:
+          label: "Windows version"
+          options:
+              - "Windows 11"
+              - "Windows 10"
+      validations:
+          required: true
+    - type: textarea
+      id: screenshots
+      attributes:
+          label: "Screenshots or video"
+          description: "Drag them here."
+    - type: textarea
+      id: logs
+      attributes:
+          label: "Report"
+          description: "Create it in the settings of the app. It has the details of the PC and the latest logs: read it before pasting it."
+          render: text

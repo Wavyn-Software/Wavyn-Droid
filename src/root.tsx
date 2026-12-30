@@ -3,7 +3,7 @@
 import { t } from "@wavyn/core/i18n";
 import "@/styles/main.scss";
 
-import { ArrowLeft, Compass, House, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Bug, Compass, House, RotateCcw, TriangleAlert } from "lucide-react";
 import * as Sentry from "@sentry/react";
 import { type PropsWithChildren, useEffect } from "react";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from "react-router";
@@ -13,6 +13,8 @@ import useTranslation from "@wavyn/core/i18n/useTranslation";
 import useAppUpdate from "@wavyn/core/hooks/useAppUpdate";
 import AppTooltip from "@wavyn/core/components/Layout/AppTooltip";
 import { ToastProvider } from "@wavyn/core/toast/ToastContext";
+import { issueUrl } from "@wavyn/core/lib/project";
+import { APP_VERSION } from "@/config/app";
 
 export const links: Route.LinksFunction = () => [{ rel: "icon", type: "image/png", href: "/icon.png" }];
 
@@ -93,11 +95,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
                 </span>
 
                 <h1>{notFound ? t("error.notFound") : t("error.title")}</h1>
-                <p>
-                    {notFound
-                        ? t("error.notFoundMessage")
-                        : t("error.message")}
-                </p>
+                <p>{notFound ? t("error.notFoundMessage") : t("error.message")}</p>
 
                 {notFound && <code className="error-page__path">{pathname}</code>}
 
@@ -120,6 +118,18 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
                             <RotateCcw size={14} />
                             {t("error.retry")}
                         </button>
+                    )}
+
+                    {!notFound && (
+                        <a
+                            className="panel-button"
+                            href={issueUrl("Wavyn-Droid", "bug", APP_VERSION)}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <Bug size={14} />
+                            {t("project.reportBug")}
+                        </a>
                     )}
 
                     <a
