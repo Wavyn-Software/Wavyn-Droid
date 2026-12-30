@@ -41,7 +41,7 @@ El emulador cede el paso a los demás programas, en el procesador y en la gráfi
 Las aplicaciones se dibujan con la tarjeta gráfica, a 1080×1920. Si la tuya no es compatible, Wavyn usa el procesador, a
 900×1600.
 
-En la misma pantalla puedes elegir móvil o tableta, girarla y copiar los enlaces para OBS:
+La tecla **Esc** hace de botón «Atrás» de Android. En la misma pantalla puedes elegir móvil o tableta, girarla y copiar los enlaces para OBS:
 
 -   **Overlay**: solo la imagen, sin fondo. Es para una fuente de navegador.
 -   **Panel**: con los controles. Es para un panel de navegador personalizado.

@@ -2,12 +2,13 @@
 
 import { formatNumber, t } from "@wavyn/core/i18n";
 import { ArrowLeft, Play, Power, RotateCw, Smartphone, Tablet } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
 
 import AndroidLauncher from "@/components/Android/AndroidLauncher";
 import AndroidScreen from "@/components/Android/AndroidScreen";
 import ProgressBar from "@/components/ui/ProgressBar";
 import useAndroid from "@/hooks/useAndroid";
+import useEscape from "@/hooks/useEscape";
 import AndroidService from "@/services/AndroidService";
 
 interface Props {
@@ -48,6 +49,9 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
         if (!ready) void run(t("droid.android.cantOpen"), () => AndroidService.launch(packageName));
     }, [autoStart, busy, packageName, ready, run, status]);
 
+    const goBack = useCallback(() => void run(t("droid.android.cantGoBack"), AndroidService.back), [run]);
+    useEscape(ready, goBack);
+
     const screen = current?.screen;
     // Sin nada que manejar, la barra sobra
     const nothing = !packageName && !busy;
@@ -73,7 +77,7 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
                     disabled={!ready}
                     data-tutorial="controls"
                     title={t("droid.android.backTitle")}
-                    onClick={() => void run(t("droid.android.cantGoBack"), AndroidService.back)}
+                    onClick={goBack}
                 >
                     <ArrowLeft size={14} />
                     {t("droid.android.back")}

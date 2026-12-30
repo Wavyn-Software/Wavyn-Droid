@@ -41,7 +41,7 @@ stream.
 
 Apps are drawn with the graphics card, at 1080×1920. If yours isn't compatible, Wavyn uses the processor, at 900×1600.
 
-On the same screen you can choose phone or tablet, rotate it and copy the links for OBS:
+The **Esc** key works as Android's “Back” button. On the same screen you can choose phone or tablet, rotate it and copy the links for OBS:
 
 -   **Overlay**: only the image, without a background. For a browser source.
 -   **Panel**: with the controls. For a custom browser dock.
