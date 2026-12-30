@@ -8,7 +8,7 @@
 
 Run Android apps on Windows and use them as video sources in OBS Studio.
 
-[![version](https://img.shields.io/badge/version-0.5.6-blue?style=for-the-badge&logo=github)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
+[![version](https://img.shields.io/badge/version-0.5.7-blue?style=for-the-badge&logo=github)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green?style=for-the-badge)](LICENSE)
 
 **[Download for Windows](https://bcknd.xtomanuel.dev/wavyn-droid/download)** · [Changes in each version](CHANGELOG.json) · [Report a problem](https://github.com/Wavyn-Software/Wavyn-Droid/issues)
