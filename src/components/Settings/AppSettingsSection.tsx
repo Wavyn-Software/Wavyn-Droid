@@ -9,10 +9,9 @@ import { apiRequest } from "@wavyn/core/lib/api";
 
 /** Los ajustes de la aplicación, guardados en el equipo (/api/settings, desktop/src/server/api.rs). */
 const AUTO_START = "application.auto_start";
-const AUTO_OPEN_WINDOW = "application.auto_open_browser";
 const CHECK_APPS = "library.check_updates";
 
-type SettingKey = typeof AUTO_START | typeof AUTO_OPEN_WINDOW | typeof CHECK_APPS;
+type SettingKey = typeof AUTO_START | typeof CHECK_APPS;
 type AppSettings = Record<SettingKey, boolean>;
 
 const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
@@ -26,15 +25,6 @@ const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
         }
     },
     {
-        key: AUTO_OPEN_WINDOW,
-        get title() {
-            return t("droid.settings.openWindow");
-        },
-        get description() {
-            return t("droid.settings.openWindowDescription");
-        }
-    },
-    {
         key: CHECK_APPS,
         get title() {
             return t("droid.settings.checkApps");
@@ -45,7 +35,7 @@ const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
     }
 ];
 
-/** Iniciar con Windows, abrir la ventana al iniciar y buscar versiones nuevas. */
+/** Iniciar con Windows y buscar versiones nuevas. */
 export default function AppSettingsSection() {
     const toast = useToast();
 
@@ -59,7 +49,6 @@ export default function AppSettingsSection() {
 
                 setSettings({
                     [AUTO_START]: isOn(AUTO_START),
-                    [AUTO_OPEN_WINDOW]: isOn(AUTO_OPEN_WINDOW),
                     [CHECK_APPS]: isOn(CHECK_APPS)
                 });
             })
