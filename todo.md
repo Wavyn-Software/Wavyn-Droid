@@ -5,6 +5,8 @@
 -   [ ] Comprobar que aparece **Zelda Notes** con una cuenta de Nintendo vinculada a una consola. Iniciar sesión ya funciona, sin
     servicios de Google.
 -   [ ] Probar el panel y el overlay en OBS de verdad (solo se han probado en un navegador).
+-   [ ] Actualizar y desinstalar con Android encendido: la instalación espera a que se apague (hasta 60 segundos). Está probado
+    con una copia de Moderation, que no tiene Android.
 
 ## Que funcione en cualquier PC
 

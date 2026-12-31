@@ -9,9 +9,11 @@ import { apiRequest } from "@wavyn/core/lib/api";
 
 /** Los ajustes de la aplicación, guardados en el equipo (/api/settings, desktop/src/server/api.rs). */
 const AUTO_START = "application.auto_start";
+const AUTO_DOWNLOAD = "application.auto_download_updates";
+const UPDATE_ON_START = "application.update_on_start";
 const CHECK_APPS = "library.check_updates";
 
-type SettingKey = typeof AUTO_START | typeof CHECK_APPS;
+type SettingKey = typeof AUTO_START | typeof AUTO_DOWNLOAD | typeof UPDATE_ON_START | typeof CHECK_APPS;
 type AppSettings = Record<SettingKey, boolean>;
 
 const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
@@ -25,6 +27,24 @@ const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
         }
     },
     {
+        key: AUTO_DOWNLOAD,
+        get title() {
+            return t("update.autoDownload");
+        },
+        get description() {
+            return t("update.autoDownloadDescription");
+        }
+    },
+    {
+        key: UPDATE_ON_START,
+        get title() {
+            return t("update.updateOnStart");
+        },
+        get description() {
+            return t("update.updateOnStartDescription");
+        }
+    },
+    {
         key: CHECK_APPS,
         get title() {
             return t("droid.settings.checkApps");
@@ -35,7 +55,7 @@ const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
     }
 ];
 
-/** Iniciar con Windows y buscar versiones nuevas. */
+/** Iniciar con Windows, las actualizaciones de la aplicación y buscar versiones nuevas de las de la biblioteca. */
 export default function AppSettingsSection() {
     const toast = useToast();
 
@@ -49,6 +69,8 @@ export default function AppSettingsSection() {
 
                 setSettings({
                     [AUTO_START]: isOn(AUTO_START),
+                    [AUTO_DOWNLOAD]: isOn(AUTO_DOWNLOAD),
+                    [UPDATE_ON_START]: isOn(UPDATE_ON_START),
                     [CHECK_APPS]: isOn(CHECK_APPS)
                 });
             })
