@@ -117,11 +117,11 @@ un pull request hacia `dev` después de pasar `pnpm typecheck` y `pnpm build`; s
 Cada push a `dev` sube la versión con GitHub Actions según los mensajes de los commits, y crea la etiqueta y la release. Con
 `[skip ci]` en el mensaje no lo hace.
 
-| Mensaje del commit                           | Versión |
-| -------------------------------------------- | ------- |
-| `feat!`, `fix!`, `BREAKING CHANGE`, `major:` | MAJOR   |
-| `feat:`, `feature:`, `add:`, `new:`          | MINOR   |
-| Los demás (también `feat(ámbito):`)          | PATCH   |
+| Mensaje del commit                                                      | Versión |
+| ----------------------------------------------------------------------- | ------- |
+| `feat!`, `fix!`, `BREAKING CHANGE`, `major:`                            | MAJOR   |
+| `feat:`, `feature:`, `add:`, `new:` (también con ámbito: `feat(chat):`) | MINOR   |
+| Los demás                                                               | PATCH   |
 
 El changelog sale en todos los idiomas: en español, el asunto del commit; en inglés, una línea al final del mensaje:
 
