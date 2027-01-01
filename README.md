@@ -8,7 +8,7 @@
 
 Run Android apps on Windows and use them as video sources in OBS Studio.
 
-[![version](https://img.shields.io/badge/version-0.5.11-blue?style=for-the-badge&logo=github)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
+[![version](https://img.shields.io/badge/version-0.5.12-blue?style=for-the-badge&logo=github)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green?style=for-the-badge)](LICENSE)
 
 [![Download for Windows](https://img.shields.io/badge/Download_for_Windows-3978f6?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nI2ZmZic%2BPHBhdGggZD0nTTAgMGgxMXYxMUgwek0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6TTEzIDEzaDExdjExSDEzeicvPjwvc3ZnPg%3D%3D&logoColor=white)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
@@ -118,11 +118,11 @@ code, open a pull request to `dev` once `pnpm typecheck` and `pnpm build` pass; 
 Each push to `dev` raises the version with GitHub Actions, based on the commit messages, and creates the tag and the release.
 With `[skip ci]` in the message it doesn't.
 
-| Commit message                               | Version |
-| -------------------------------------------- | ------- |
-| `feat!`, `fix!`, `BREAKING CHANGE`, `major:` | MAJOR   |
-| `feat:`, `feature:`, `add:`, `new:`          | MINOR   |
-| Any other (also `feat(scope):`)              | PATCH   |
+| Commit message                                                         | Version |
+| ---------------------------------------------------------------------- | ------- |
+| `feat!`, `fix!`, `BREAKING CHANGE`, `major:`                           | MAJOR   |
+| `feat:`, `feature:`, `add:`, `new:` (also with a scope: `feat(chat):`) | MINOR   |
+| Any other                                                              | PATCH   |
 
 The changelog comes out in every language: Spanish from the subject of the commit, and English from a line at the end of the
 message:

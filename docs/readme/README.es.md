@@ -8,7 +8,7 @@
 
 Ejecuta aplicaciones de Android en Windows para usarlas como fuentes de vídeo en OBS Studio.
 
-[![version](https://img.shields.io/badge/version-0.5.11-blue?style=for-the-badge&logo=github)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
+[![version](https://img.shields.io/badge/version-0.5.12-blue?style=for-the-badge&logo=github)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
 [![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-green?style=for-the-badge)](../../LICENSE)
 
 [![Descargar para Windows](https://img.shields.io/badge/Descargar_para_Windows-3978f6?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nI2ZmZic%2BPHBhdGggZD0nTTAgMGgxMXYxMUgwek0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6TTEzIDEzaDExdjExSDEzeicvPjwvc3ZnPg%3D%3D&logoColor=white)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
@@ -117,11 +117,11 @@ un pull request hacia `dev` después de pasar `pnpm typecheck` y `pnpm build`; s
 Cada push a `dev` sube la versión con GitHub Actions según los mensajes de los commits, y crea la etiqueta y la release. Con
 `[skip ci]` en el mensaje no lo hace.
 
-| Mensaje del commit                           | Versión |
-| -------------------------------------------- | ------- |
-| `feat!`, `fix!`, `BREAKING CHANGE`, `major:` | MAJOR   |
-| `feat:`, `feature:`, `add:`, `new:`          | MINOR   |
-| Los demás (también `feat(ámbito):`)          | PATCH   |
+| Mensaje del commit                                                      | Versión |
+| ----------------------------------------------------------------------- | ------- |
+| `feat!`, `fix!`, `BREAKING CHANGE`, `major:`                            | MAJOR   |
+| `feat:`, `feature:`, `add:`, `new:` (también con ámbito: `feat(chat):`) | MINOR   |
+| Los demás                                                               | PATCH   |
 
 El changelog sale en todos los idiomas: en español, el asunto del commit; en inglés, una línea al final del mensaje:
 
