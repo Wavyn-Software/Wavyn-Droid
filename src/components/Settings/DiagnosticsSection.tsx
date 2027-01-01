@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { apiRequest } from "@wavyn/core/lib/api";
 import { useToast } from "@wavyn/core/toast/ToastContext";
+import StableLabel from "@wavyn/core/components/ui/StableLabel";
 
 /** El informe para enviar cuando algo falla (desktop/src/server/diagnostics.rs): se ve entero antes de copiarlo. */
 export default function DiagnosticsSection() {
@@ -56,8 +57,11 @@ export default function DiagnosticsSection() {
                         disabled={loading}
                         onClick={() => void create()}
                     >
-                        <FileText size={14} />
-                        {report === null ? t("droid.diagnostics.create") : t("droid.diagnostics.refresh")}
+                        <StableLabel
+                            icon={<FileText size={14} />}
+                            options={[t("droid.diagnostics.refresh"), t("droid.diagnostics.create")]}
+                            current={report === null ? 1 : 0}
+                        />
                     </button>
 
                     {report !== null && (

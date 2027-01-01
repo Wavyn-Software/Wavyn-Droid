@@ -11,6 +11,7 @@ import useAppUpdate from "@wavyn/core/hooks/useAppUpdate";
 import ConfirmModal from "@wavyn/core/components/ui/ConfirmModal";
 import Select from "@wavyn/core/components/ui/Select";
 import Skeleton from "@wavyn/core/components/ui/Skeleton";
+import StableLabel from "@wavyn/core/components/ui/StableLabel";
 import useSavedState from "@wavyn/core/hooks/useSavedState";
 import { isOneOf } from "@wavyn/core/lib/savedState";
 import { useToast } from "@wavyn/core/toast/ToastContext";
@@ -283,8 +284,11 @@ export default function HomePage() {
                             disabled={checking}
                             onClick={() => void checkUpdates()}
                         >
-                            <RefreshCw size={14} />
-                            {checking ? t("droid.home.checking") : t("droid.home.checkUpdates")}
+                            <StableLabel
+                                icon={<RefreshCw size={14} />}
+                                options={[t("droid.home.checkUpdates"), t("droid.home.checking")]}
+                                current={checking ? 1 : 0}
+                            />
                         </button>
                     </div>
 
