@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { useState } from "react";
 
 import PageHeader from "@wavyn/core/components/Layout/PageHeader";
+import StableLabel from "@wavyn/core/components/ui/StableLabel";
 
 import type { Route } from "./+types/catalog";
 import { TUTORIALS } from "@/lib/tutorials";
@@ -47,8 +48,11 @@ export default function CatalogPage() {
                     type="submit"
                     className="panel-button panel-button--primary"
                 >
-                    <Search size={14} />
-                    {text.trim() ? t("droid.catalog.search") : t("droid.catalog.openStore")}
+                    <StableLabel
+                        icon={<Search size={14} />}
+                        options={[t("droid.catalog.openStore"), t("droid.catalog.search")]}
+                        current={text.trim() ? 1 : 0}
+                    />
                 </button>
             </form>
 

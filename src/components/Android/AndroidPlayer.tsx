@@ -1,6 +1,7 @@
 // src/components/Android/AndroidPlayer.tsx
 
 import { formatNumber, t } from "@wavyn/core/i18n";
+import StableLabel from "@wavyn/core/components/ui/StableLabel";
 import { ArrowLeft, Play, Power, RotateCw, Smartphone, Tablet } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
 
@@ -99,8 +100,11 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
                                 )
                             }
                         >
-                            <Device size={14} />
-                            {screen.device === "tablet" ? t("droid.android.phone") : t("droid.android.tablet")}
+                            <StableLabel
+                                icon={<Device size={14} />}
+                                options={[t("droid.android.tablet"), t("droid.android.phone")]}
+                                current={screen.device === "tablet" ? 1 : 0}
+                            />
                         </button>
 
                         <button
@@ -175,8 +179,11 @@ export default function AndroidPlayer({ package: wanted, autoStart = false, chil
                                         void run(t("droid.android.cantOpen"), () => AndroidService.launch(packageName))
                                     }
                                 >
-                                    <Play size={14} />
-                                    {phase === "failed" ? t("error.retry") : t("droid.android.run")}
+                                    <StableLabel
+                                        icon={<Play size={14} />}
+                                        options={[t("droid.android.run"), t("error.retry")]}
+                                        current={phase === "failed" ? 1 : 0}
+                                    />
                                 </button>
                             )}
                         </>
