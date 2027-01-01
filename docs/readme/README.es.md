@@ -59,7 +59,7 @@ Si algo falla, en los ajustes puedes crear un informe con los datos del PC y los
 ## Tus datos
 
 Los ajustes se guardan en tu equipo, en `%APPDATA%\Wavyn-Droid`; las aplicaciones, en
-`%LOCALAPPDATA%\Wavyn-Droid`. La aplicación usa el servidor de Wavyn (`bcknd.xtomanuel.dev`), cuyo código no es público, para
+`%LOCALAPPDATA%\Wavyn-Droid`. La aplicación usa el servidor de Wavyn, cuyo código no es público, para
 buscar actualizaciones.
 
 Si la aplicación falla, envía el error a [Sentry](https://sentry.io/), con su versión y la de Windows, para poder corregirlo.

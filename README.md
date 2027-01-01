@@ -60,7 +60,7 @@ automatically.
 ## Your data
 
 The settings are stored on your PC, in `%APPDATA%\Wavyn-Droid`; the apps, in `%LOCALAPPDATA%\Wavyn-Droid`. The app uses the
-Wavyn server (`bcknd.xtomanuel.dev`), whose code is not public, to look for updates.
+Wavyn server, whose code is not public, to look for updates.
 
 If the app fails, it sends the error to [Sentry](https://sentry.io/), with its version and the Windows version, so it can be
 fixed.
