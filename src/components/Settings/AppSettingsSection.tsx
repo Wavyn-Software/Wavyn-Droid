@@ -11,9 +11,10 @@ import { apiRequest } from "@wavyn/core/lib/api";
 const AUTO_START = "application.auto_start";
 const AUTO_DOWNLOAD = "application.auto_download_updates";
 const UPDATE_ON_START = "application.update_on_start";
+const SEND_ERRORS = "application.send_errors";
 const CHECK_APPS = "library.check_updates";
 
-type SettingKey = typeof AUTO_START | typeof AUTO_DOWNLOAD | typeof UPDATE_ON_START | typeof CHECK_APPS;
+type SettingKey = typeof AUTO_START | typeof AUTO_DOWNLOAD | typeof UPDATE_ON_START | typeof CHECK_APPS | typeof SEND_ERRORS;
 type AppSettings = Record<SettingKey, boolean>;
 
 const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
@@ -52,6 +53,15 @@ const OPTIONS: { key: SettingKey; title: string; description: string }[] = [
         get description() {
             return t("droid.settings.checkAppsDescription");
         }
+    },
+    {
+        key: SEND_ERRORS,
+        get title() {
+            return t("settings.sendErrors");
+        },
+        get description() {
+            return t("settings.sendErrorsDescription");
+        }
     }
 ];
 
@@ -71,7 +81,8 @@ export default function AppSettingsSection() {
                     [AUTO_START]: isOn(AUTO_START),
                     [AUTO_DOWNLOAD]: isOn(AUTO_DOWNLOAD),
                     [UPDATE_ON_START]: isOn(UPDATE_ON_START),
-                    [CHECK_APPS]: isOn(CHECK_APPS)
+                    [CHECK_APPS]: isOn(CHECK_APPS),
+                    [SEND_ERRORS]: isOn(SEND_ERRORS)
                 });
             })
             .catch((error: unknown) => {

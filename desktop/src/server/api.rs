@@ -20,6 +20,7 @@ pub fn router<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/api/changelog/{version}", get(changelog_version))
         .route("/api/diagnostics", get(diagnostics_report))
         .route("/api/settings", get(settings_list).put(settings_put))
+        .route("/api/error-reports", get(error_reports))
         .route("/api/update", post(update_start))
         .route("/api/update/current", get(update_current))
         .route("/api/update/install", post(update_install))
@@ -238,6 +239,11 @@ async fn settings_list() -> Response {
     json_ok(json!(settings::all()))
 }
 
+/// Whether the page can send its errors (lib/errorReports.ts of Wavyn-Core).
+async fn error_reports() -> Response {
+    no_store(json_ok(json!({ "sending": crate::errors::sending() })))
+}
+
 async fn settings_put(body: Bytes) -> Response {
     let body = body_json(&body).unwrap_or_default();
     let key = string_or(body.get("key"), "undefined");
@@ -260,6 +266,9 @@ async fn settings_put(body: Bytes) -> Response {
     {
         host.language_changed();
         android::language_changed();
+    }
+    if key == crate::errors::SETTING {
+        crate::errors::change(value == "true");
     }
     if key == settings::AUTO_START
         && let Some(host) = host()

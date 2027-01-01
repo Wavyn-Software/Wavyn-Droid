@@ -6,6 +6,8 @@
 mod adblock;
 mod app;
 mod downloads;
+#[path = "../../node_modules/@wavyn/core/desktop/errors.rs"]
+mod errors;
 mod i18n;
 mod instance;
 #[path = "../../node_modules/@wavyn/core/desktop/restart.rs"]
