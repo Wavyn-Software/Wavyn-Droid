@@ -8,11 +8,11 @@
 
 Ejecuta aplicaciones de Android en Windows para usarlas como fuentes de vídeo en OBS Studio.
 
-[![version](https://img.shields.io/badge/version-0.5.10-blue?style=for-the-badge&logo=github)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
+[![version](https://img.shields.io/badge/version-0.5.11-blue?style=for-the-badge&logo=github)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
 [![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-green?style=for-the-badge)](../../LICENSE)
 
 [![Descargar para Windows](https://img.shields.io/badge/Descargar_para_Windows-3978f6?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nI2ZmZic%2BPHBhdGggZD0nTTAgMGgxMXYxMUgwek0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6TTEzIDEzaDExdjExSDEzeicvPjwvc3ZnPg%3D%3D&logoColor=white)](https://bcknd.xtomanuel.dev/wavyn-droid/download)
-[![Cambios de cada versión](https://img.shields.io/badge/Cambios_de_cada_versi%C3%B3n-30363d?style=for-the-badge&logo=keepachangelog&logoColor=white)](../../CHANGELOG.json)
+[![Cambios de cada versión](https://img.shields.io/badge/Cambios_de_cada_versi%C3%B3n-30363d?style=for-the-badge&logo=keepachangelog&logoColor=white)](https://github.com/Wavyn-Software/Wavyn-Droid/releases)
 [![Avisar de un problema](https://img.shields.io/badge/Avisar_de_un_problema-c93c37?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Wavyn-Software/Wavyn-Droid/issues)
 
 </div>

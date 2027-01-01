@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.5.11",
+    "type": "patch",
+    "description": "# 🔧 PATCH: versión 0.5.11\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(changelog): la página carga cada serie al abrirla, en vez de todo el historial",
+    "date": "2027-01-01",
+    "translations": {
+      "en": "# 🔧 PATCH: version 0.5.11\n1 change: new features\n\nChanges in this version:\n\n✨ New features:\n- feat(changelog): the page loads each series when you open it, instead of the whole history"
+    }
+  },
+  {
     "version": "0.5.10",
     "type": "patch",
     "description": "# 🔧 PATCH: versión 0.5.10\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(actualización): dos ajustes nuevos, descargar las versiones nuevas automáticamente y actualizar al iniciar la aplicación",
@@ -96,69 +105,6 @@
     "date": "2026-12-29",
     "translations": {
       "en": "# ✨ MINOR: version 0.5.0\n1 change: new features\n\nChanges in this version:\n\n✨ New features:\n- Android updates without losing apps or their data; progress bar with the time left while it starts; Android in the app's language and with lower GPU priority; apps in the empty panel; version and changelog in settings"
-    }
-  },
-  {
-    "version": "0.4.4",
-    "type": "patch",
-    "description": "# 🔧 PATCH: versión 0.4.4\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(android): los enlaces de OBS muestran la aplicación que se esté ejecutando; al volver al inicio, Android se apaga; más memoria, para que no se cierre la aplicación al iniciar sesión; Detalles y Desinstalar, solo con su icono",
-    "date": "2026-12-29",
-    "translations": {
-      "en": "# 🔧 PATCH: version 0.4.4\n1 change: new features\n\nChanges in this version:\n\n✨ New features:\n- feat(android): the OBS links show the app that is running; going back home turns Android off; more memory, so the app isn't closed while signing in; Details and Uninstall, only with their icon"
-    }
-  },
-  {
-    "version": "0.4.3",
-    "type": "patch",
-    "description": "# 🔧 PATCH: versión 0.4.3\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(sentry): si la aplicación falla, el error se envía a Sentry para poder corregirlo",
-    "date": "2026-12-29",
-    "translations": {
-      "en": "# 🔧 PATCH: version 0.4.3\n1 change: new features\n\nChanges in this version:\n\n✨ New features:\n- feat(sentry): if the app fails, the error is sent to Sentry so it can be fixed"
-    }
-  },
-  {
-    "version": "0.4.2",
-    "type": "patch",
-    "description": "# 🔧 PATCH: versión 0.4.2\n2 cambios: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(android): Wavyn descarga y prepara solo su Android la primera vez, y las aplicaciones se dibujan con la tarjeta gráfica, a 1080×1920\n\n🔧 Mantenimiento:\n- chore(sentry): las páginas, preparadas para enviar sus errores a Sentry (apagado hasta tener su proyecto)",
-    "date": "2026-12-29",
-    "translations": {
-      "en": "# 🔧 PATCH: version 0.4.2\n2 changes: new features\n\nChanges in this version:\n\n✨ New features:\n- feat(android): Wavyn downloads and prepares its Android on its own the first time, and the apps are drawn with the graphics card, at 1080×1920\n\n🔧 Maintenance:\n- chore(sentry): the pages, ready to send their errors to Sentry (off until it has its project)"
-    }
-  },
-  {
-    "version": "0.4.1",
-    "type": "patch",
-    "description": "# 🔧 PATCH: versión 0.4.1\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat(ajustes): informe de diagnóstico para enviar si algo falla; si el PC no tiene la virtualización activada, se dice qué activar y dónde",
-    "date": "2026-12-28",
-    "translations": {
-      "en": "# 🔧 PATCH: version 0.4.1\n1 change: new features\n\nChanges in this version:\n\n✨ New features:\n- feat(settings): diagnostics report to send if something fails; if virtualization is not turned on in the PC, the app says what to turn on and where"
-    }
-  },
-  {
-    "version": "0.4.0",
-    "type": "minor",
-    "description": "# ✨ MINOR: versión 0.4.0\n1 cambio: novedades\n\nCambios de esta versión:\n\n✨ Novedades:\n- feat: la aplicación, el instalador y el changelog, en español e inglés; el idioma se elige al instalar y en los ajustes",
-    "date": "2026-12-28",
-    "translations": {
-      "en": "# ✨ MINOR: version 0.4.0\n1 change: new features\n\nChanges in this version:\n\n✨ New features:\n- feat: the app, the installer and the changelog in Spanish and English; the language is chosen when installing and in the settings"
-    }
-  },
-  {
-    "version": "0.3.0",
-    "type": "minor",
-    "description": "# ✨ MINOR: Bump version to 0.3.0\n2 changes: new features\n\nChanges included in this version:\n\n✨ New Features:\n-  ejecutar las aplicaciones en un Android oculto y llevarlas a OBS\n-  biblioteca de aplicaciones, catálogo de F-Droid y perfiles de Android\n",
-    "date": "2026-12-28",
-    "translations": {
-      "en": "# ✨ MINOR: Bump version to 0.3.0\n2 changes: new features\n\nChanges included in this version:\n\n✨ New Features:\n-  run the apps in a hidden Android and take them to OBS\n-  app library, F-Droid catalog and Android profiles\n"
-    }
-  },
-  {
-    "version": "0.2.0",
-    "type": "minor",
-    "description": "# ✨ MINOR: Bump version to 0.2.0\n1 changes: new features\n\nChanges included in this version:\n\n✨ New Features:\n-  base de la aplicación de escritorio\n",
-    "date": "2026-12-28",
-    "translations": {
-      "en": "# ✨ MINOR: Bump version to 0.2.0\n1 changes: new features\n\nChanges included in this version:\n\n✨ New Features:\n-  base of the desktop app\n"
     }
   }
 ]
