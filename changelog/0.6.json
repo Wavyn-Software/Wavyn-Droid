@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.3",
+    "type": "patch",
+    "description": "# 🔧 PATCH: versión 0.6.3\n1 cambio: correcciones\n\nCambios de esta versión:\n\n🐛 Correcciones:\n- fix(inicio): al pulsar la versión de la cabecera se abre la actualización",
+    "date": "2027-01-01",
+    "translations": {
+      "en": "# 🔧 PATCH: version 0.6.3\n1 change: fixes\n\nChanges in this version:\n\n🐛 Fixes:\n- fix(inicio): clicking the version in the header opens the update page"
+    }
+  },
+  {
     "version": "0.6.2",
     "type": "patch",
     "description": "# 🔧 PATCH: versión 0.6.2\n1 cambio\n\nCambios de esta versión:\n\n🔧 Mantenimiento:\n- chore(core): componentes compartidos al día",
