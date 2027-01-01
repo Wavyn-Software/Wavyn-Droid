@@ -157,6 +157,10 @@ variables of `.env.example`, which go in `.env`.
 
 </details>
 
+## Use of AI
+
+The initial code of Wavyn was written by hand. Since then, it has been refactored, improved and optimized using AI.
+
 ## License
 
 [GPL-3.0](LICENSE). The Wavyn name and logo are not included.
