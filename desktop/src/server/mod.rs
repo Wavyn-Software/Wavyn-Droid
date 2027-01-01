@@ -101,17 +101,9 @@ pub async fn initialize() -> anyhow::Result<()> {
         return Ok(());
     }
     library::initialize();
-    start_updates();
+    tokio::spawn(library::updates::watch());
     tracing::info!("Aplicación iniciada.");
     Ok(())
-}
-
-/// Only once: restarting from the tray doesn't start another.
-fn start_updates() {
-    static WATCH: std::sync::Once = std::sync::Once::new();
-    WATCH.call_once(|| {
-        tokio::spawn(library::updates::watch());
-    });
 }
 
 pub async fn shutdown() {
@@ -121,13 +113,6 @@ pub async fn shutdown() {
     android::stop().await;
     db::close();
     tracing::info!("Aplicación detenida.");
-}
-
-/// Closes and starts again what runs in the background (the menu of the tray).
-pub async fn restart() -> anyhow::Result<()> {
-    tracing::info!("Reiniciando aplicación...");
-    STARTED.store(false, Ordering::SeqCst);
-    initialize().await
 }
 
 /// Installs the downloaded update (`version`, the one the page shows): the desktop app closes everything and its
